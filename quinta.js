@@ -340,6 +340,9 @@
     document.addEventListener('visibilitychange', () => { gesture = null; down.clear(); triple = null; suppressRelease = false; keepAwake(); });
     document.addEventListener('pointerdown', keepAwake, { once: true });
     showCue(); syncDots(); syncSettings();
+    // Resolve the persisted cue before enabling transitions, avoiding a fade on startup.
+    keys.forEach(k => { void getComputedStyle(keyEl(k), '::after').opacity; });
+    document.documentElement.classList.add('quinta-cues-ready');
     return { settings, setSize, busy, beforePress, holdMs, onHold, takeForce, updateCue, snapshot, restore };
   }
 

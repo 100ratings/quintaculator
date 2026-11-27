@@ -1,10 +1,18 @@
 /* Additional controls only. The approved calculator styles are untouched. */
-.key.quinta-cue::after {
+.key:is([data-key="negate"], [data-key="0"], [data-key="."], [data-key="="])::after {
   content: ""; position: absolute; left: 50%; bottom: 19%; transform: translateX(-50%);
   width: var(--quinta-dot-size, 4px); height: var(--quinta-dot-size, 4px);
   background: var(--quinta-dot-color, #515151); border-radius: 50%; pointer-events: none;
+  opacity: 0;
 }
-@media (orientation: landscape) { .key.quinta-cue::after { bottom: 10%; } }
+.key.quinta-cue::after { opacity: 1; }
+/* Keep every dot in the render tree so old and new cues crossfade together. */
+.quinta-cues-ready .key:is([data-key="negate"], [data-key="0"], [data-key="."], [data-key="="])::after {
+  transition: opacity 2s ease-in-out;
+}
+@media (orientation: landscape) {
+  .key:is([data-key="negate"], [data-key="0"], [data-key="."], [data-key="="])::after { bottom: 10%; }
+}
 .quinta-dialog {
   color: #fff; background: #202023; border: 1px solid #3a3a3f;
   border-radius: 20px; width: min(340px, calc(100% - 32px)); max-height: calc(100% - 24px);
