@@ -30,7 +30,7 @@ Conte voltando pelas extremidades sem repetir o último objeto. Use a parte inte
 | --- | --- |
 | Segurar = por 4 segundos | Configurações |
 | Segurar × por 3 segundos | Tamanho e cor do pontinho, com ajustes independentes para Números (±, 0 e ,) e Operações (=) |
-| Digitar 2, 3, 4 ou 5 e tocar na calculadora no canto superior direito | Configurar quantidade de objetos e zerar o visor |
+| Digitar 2, 3, 4 ou 5 e tocar na calculadora no canto superior direito ou na tecla ± | Configurar quantidade de objetos e zerar o visor |
 | Segurar a vírgula por 700 ms | Consultar quantidade de objetos enquanto segura |
 | Segurar AC por 4 segundos | Ocultar o indicador |
 | Deslizar dois dedos para cima | Configurações |

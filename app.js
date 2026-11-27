@@ -292,12 +292,20 @@
     saveHistory(); addon?.restore(state.special); render();
   }
 
+  function configureQuantityFromEntry() {
+    // Only an explicitly typed single digit selects the set size.
+    if (!addon || terms.length || entry === null || !/^[2-5]$/.test(entry)) return false;
+    addon.setSize(Number(entry));
+    reset();
+    return true;
+  }
+
   function press(key) {
     if (addon?.beforePress(key)) return;
     if (/^[0-9.]$/.test(key)) digit(key);
     else if (Object.prototype.hasOwnProperty.call(symbols, key)) operator(key);
     else if (key === '=') equals();
-    else if (key === 'negate') negate();
+    else if (key === 'negate') { if (!configureQuantityFromEntry()) negate(); }
     else if (key === 'percent') percent();
     else if (key === 'clear') clear();
     else if (key === 'bs') backspace();
@@ -548,10 +556,7 @@
   }
   document.getElementById('historyBtn').addEventListener('click', openHistory);
   document.getElementById('modeBtn').addEventListener('click', () => {
-    // Only an explicitly typed single digit changes the secret item count.
-    // Calculated results and incomplete expressions retain the normal new-account action.
-    if (!terms.length && entry !== null && /^[2-5]$/.test(entry)) addon?.setSize(Number(entry));
-    reset();
+    if (!configureQuantityFromEntry()) reset();
     render();
   });
   document.getElementById('closeHistory').addEventListener('click', () => dialog.close());
