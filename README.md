@@ -13,7 +13,7 @@ Calculadora em português, com design escuro e layouts em retrato e paisagem do 
 
 ## Quinta
 
-O indicador discreto é atualizado a cada resultado válido do igual e permanece ao limpar a conta. Configure de dois a cinco objetos e coloque o objeto escolhido na segunda posição a partir da esquerda.
+O indicador discreto é atualizado a cada resultado válido do igual e permanece ao limpar a conta ou configurar a quantidade. A nova quantidade só afeta o indicador no próximo igual. Configure de dois a cinco objetos e coloque o objeto escolhido na segunda posição a partir da esquerda.
 
 | Indicador | Contagem |
 | --- | --- |
@@ -30,7 +30,8 @@ Conte voltando pelas extremidades sem repetir o último objeto. Use a parte inte
 | --- | --- |
 | Segurar = por 4 segundos | Configurações |
 | Segurar × por 3 segundos | Tamanho e cor do pontinho |
-| Segurar 2, 3, 4 ou 5 por 4 segundos | Quantidade de objetos |
+| Digitar 2, 3, 4 ou 5 e tocar na calculadora no canto superior direito | Configurar quantidade de objetos e zerar o visor |
+| Segurar a vírgula por 700 ms | Consultar quantidade de objetos enquanto segura |
 | Segurar AC por 4 segundos | Ocultar o indicador |
 | Deslizar dois dedos para cima | Configurações |
 | Deslizar dois dedos para baixo | Histórico |

@@ -25,6 +25,7 @@
   let calculations = [];
   let forcedDisplay = null;
   let addon = null;
+  let quantityPeek = false;
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
     if (Array.isArray(saved)) calculations = saved.filter(x => x && typeof x.expression === 'string' && Number.isFinite(x.result)).slice(0, 50);
@@ -119,6 +120,7 @@
       if (pending) displayText.textContent = symbols[terms.at(-1)] + (entry === null ? '' : formatEntry(entry));
       exprText.textContent = '';
     }
+    if (quantityPeek && addon) displayText.textContent = String(addon.settings.size);
     const canClearEntry = typedSinceResult;
     clearKey.textContent = canClearEntry ? 'C' : 'AC';
     clearKey.setAttribute('aria-label', canClearEntry ? 'Limpar entrada' : 'Limpar tudo');
@@ -377,6 +379,11 @@
       clearTimeout(state.timer);
       state.timer = undefined;
     }
+    if (state?.peeking) {
+      state.peeking = false;
+      quantityPeek = false;
+      render();
+    }
   }
 
   keypad.addEventListener('pointerdown', event => {
@@ -408,8 +415,16 @@
       state.timer = setTimeout(() => {
         state.consumed = true;
         rememberPointerActivation(action);
-        restore(prior);
-        addon.onHold(action);
+        if (action === '.') {
+          // Only a temporary preview; do not change the calculation or insert a decimal.
+          state.peeking = true;
+          quantityPeek = true;
+          addon.onHold(action);
+          render();
+        } else {
+          restore(prior);
+          addon.onHold(action);
+        }
       }, duration);
     }
   });
@@ -532,7 +547,13 @@
     dialog.showModal();
   }
   document.getElementById('historyBtn').addEventListener('click', openHistory);
-  document.getElementById('modeBtn').addEventListener('click', () => { reset(); render(); });
+  document.getElementById('modeBtn').addEventListener('click', () => {
+    // Only an explicitly typed single digit changes the secret item count.
+    // Calculated results and incomplete expressions retain the normal new-account action.
+    if (!terms.length && entry !== null && /^[2-5]$/.test(entry)) addon?.setSize(Number(entry));
+    reset();
+    render();
+  });
   document.getElementById('closeHistory').addEventListener('click', () => dialog.close());
   document.getElementById('clearHistory').addEventListener('click', () => {
     calculations = [];

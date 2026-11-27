@@ -202,24 +202,23 @@
     settingsDialog.querySelectorAll('[data-setting]').forEach(b => b.addEventListener('click', () => {
       const { setting, value } = b.dataset;
       settings[setting] = typeof defaults[setting] === 'boolean' ? value === 'true' : typeof defaults[setting] === 'number' ? Number(value) : value;
-      if (setting === 'size' && cue !== null && lastResult) updateCue(lastResult);
       persist(); syncSettings(); api.render();
     }));
     function flash(k) { api.flash(k); }
-    function confirmSize(k) {
-      const el = keyEl(k);
-      el.classList.remove('quinta-confirm');
-      void el.offsetWidth;
-      el.classList.add('quinta-confirm');
-      setTimeout(() => el.classList.remove('quinta-confirm'), 1000);
+    function setSize(size) {
+      if (![2, 3, 4, 5].includes(size)) return;
+      settings.size = size;
+      triple = null;
+      // A setting is not a calculation: preserve the cue from the last equals.
+      persist();
+      syncSettings();
     }
-    function holdMs(k) { return k === '*' ? 3000 : ['2','3','4','5','=','clear'].includes(k) ? 4000 : 0; }
+    function holdMs(k) { return k === '*' ? 3000 : k === '.' ? 700 : ['=', 'clear'].includes(k) ? 4000 : 0; }
     function onHold(k) {
       triple = null;
       if (k === '=') { suppressRelease = true; openSettings(); }
       else if (k === '*') { suppressRelease = true; openDots(); }
       else if (k === 'clear') { cue = null; persist(); showCue(); }
-      else if (/^[2-5]$/.test(k)) { settings.size = Number(k); if (cue !== null && lastResult) updateCue(lastResult); persist(); confirmSize(k); }
     }
     function takeForce() {
       if (!armed) return null;
@@ -341,7 +340,7 @@
     document.addEventListener('visibilitychange', () => { gesture = null; down.clear(); triple = null; suppressRelease = false; keepAwake(); });
     document.addEventListener('pointerdown', keepAwake, { once: true });
     showCue(); syncDots(); syncSettings();
-    return { settings, busy, beforePress, holdMs, onHold, takeForce, updateCue, snapshot, restore };
+    return { settings, setSize, busy, beforePress, holdMs, onHold, takeForce, updateCue, snapshot, restore };
   }
 
   const lib = { cueFor, normalizeTarget, forceValue, notificationTimes, isCircle, defaults, attach };
