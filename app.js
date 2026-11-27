@@ -2,7 +2,9 @@
   'use strict';
   const symbols = { '+': '+', '-': '−', '*': '×', '/': '÷' };
   const precedence = { '+': 1, '-': 1, '*': 2, '/': 2 };
-  const maxDigits = 15;
+  const maxDigits = 9;
+  const baseFont = 64;
+  const minScale = 0.75;
   const storageKey = 'quintaculator-history-v1';
   const display = document.getElementById('display');
   const displayText = document.getElementById('displayText');
@@ -19,6 +21,7 @@
   let previousExpression = '';
   let repeat = null;
   let replaceEntry = false;
+  let typedSinceResult = false;
   let calculations = [];
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
@@ -27,7 +30,7 @@
 
   function calculate(a, op, b) {
     const value = op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : b === 0 ? NaN : a / b;
-    return Number.isFinite(value) ? Number(value.toPrecision(15)) : NaN;
+    return Number.isFinite(value) ? Number(value.toPrecision(9)) : NaN;
   }
 
   function evaluate(tokens) {
@@ -47,24 +50,44 @@
     return values[0];
   }
 
-  function formatEntry(value) {
-    if (String(value).includes('e')) return String(value).replace('.', ',').replace(/-/g, '−');
-    if (!Number.isFinite(Number(value))) return 'Erro';
-    const [integer, fraction] = String(value).replace('-', '−').split('.');
-    const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return fraction === undefined ? grouped : grouped + ',' + fraction;
+  function addThousandsSeparators(intPart) {
+        return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   }
 
-  function formatNumber(value) {
-    if (!Number.isFinite(value)) return 'Erro';
-    if (Object.is(value, -0)) return '−0';
-    const text = String(value);
-    if (text.includes('e')) return text.replace('.', ',').replace('-', '−');
-    return formatEntry(text);
+  // Format a typed entry string exactly as typed (keeps trailing "." / zeros).
+  function formatEntry(s) {
+    if (s.includes('e')) return s.replace('.', ',').replace('e+', 'e');
+    if (!Number.isFinite(Number(s))) return 'Error';
+    let neg = false;
+    if (s[0] === '-') { neg = true; s = s.slice(1); }
+    const [i, f] = s.split('.');
+    let out = addThousandsSeparators(i || '0');
+    if (f !== undefined) out += ',' + f;
+    return (neg ? '-' : '') + out;
+  }
+
+  // Format a computed number the way iOS does (9 significant digits, commas, e-notation when huge).
+  function formatNumber(n) {
+    if (Number.isNaN(n) || !isFinite(n)) return 'Error';
+    if (Object.is(n, -0)) return '-0';
+    const abs = Math.abs(n);
+    if (abs !== 0 && (abs >= 1e9 || abs < 1e-8)) {
+      let [m, e] = n.toExponential(8).split('e');
+      m = m.replace(/\.?0+$/, '');
+      return m.replace('.', ',') + 'e' + (e[0] === '+' ? e.slice(1) : e);
+    }
+    let s = String(Number(n.toPrecision(9)));
+    if (s.includes('e')) s = n.toFixed(9).replace(/\.?0+$/, '');
+    let neg = false;
+    if (s[0] === '-') { neg = true; s = s.slice(1); }
+    const [i, f] = s.split('.');
+    let out = addThousandsSeparators(i);
+    if (f) out += ',' + f;
+    return (neg ? '-' : '') + out;
   }
 
   function formatTerms(tokens) {
-    return tokens.map(token => typeof token === 'number' ? formatNumber(token) : symbols[token]).join(' ');
+    return tokens.map(token => typeof token === 'number' ? formatNumber(token) : symbols[token]).join('');
   }
 
   function current() {
@@ -73,10 +96,10 @@
 
   function fit(element, container) {
     element.style.fontSize = '';
-    const size = parseFloat(getComputedStyle(element).fontSize);
+    const size = parseFloat(getComputedStyle(element).fontSize) || baseFont;
     const available = container.clientWidth;
     if (element.scrollWidth > available && available > 0) {
-      element.style.fontSize = Math.max(18, size * available / element.scrollWidth * .98) + 'px';
+      element.style.fontSize = Math.max(size * minScale, size * available / element.scrollWidth).toFixed(2) + 'px';
     }
     container.classList.toggle('clipped', element.scrollWidth > available + 1);
   }
@@ -84,10 +107,10 @@
   function render() {
     const pending = terms.length > 0;
     displayText.textContent = pending
-      ? formatTerms(terms) + (entry === null ? '' : ' ' + formatEntry(entry))
+      ? formatTerms(terms) + (entry === null ? '' : formatEntry(entry))
       : entry === null ? formatNumber(result) : formatEntry(entry);
     exprText.textContent = pending || entry !== null ? '' : previousExpression;
-    const canClearEntry = entry !== null && !(entry === '0' && replaceEntry);
+    const canClearEntry = typedSinceResult;
     clearKey.textContent = canClearEntry ? 'C' : 'AC';
     clearKey.setAttribute('aria-label', canClearEntry ? 'Limpar entrada' : 'Limpar tudo');
     fit(displayText, display);
@@ -101,6 +124,7 @@
     previousExpression = '';
     repeat = null;
     replaceEntry = false;
+    typedSinceResult = false;
   }
 
   function digit(key) {
@@ -108,16 +132,18 @@
       if (!terms.length) reset();
       entry = key === '.' ? '0.' : key;
       replaceEntry = false;
+      typedSinceResult = true;
       return;
     }
     if (key === '.') {
-      if (!entry.includes('.') && !entry.includes('e')) entry += '.';
+      if (!entry.includes('.') && !entry.includes('e')) { entry += '.'; typedSinceResult = true; }
       return;
     }
     if (entry.replace(/[^0-9]/g, '').length >= maxDigits) return;
     if (entry === '0') entry = key;
     else if (entry === '-0') entry = '-' + key;
     else entry += key;
+    typedSinceResult = true;
   }
 
   function operator(op) {
@@ -145,12 +171,12 @@
     if (terms.length) {
       const operand = current(), op = terms.at(-1);
       const complete = [...terms, operand];
-      previousExpression = formatTerms(complete) + ' =';
+      previousExpression = formatTerms(complete);
       result = evaluate(complete);
       repeat = Number.isFinite(result) ? { op, operand } : null;
       record(previousExpression, result);
     } else if (repeat && entry === null) {
-      previousExpression = formatTerms([result, repeat.op, repeat.operand]) + ' =';
+      previousExpression = formatTerms([result, repeat.op, repeat.operand]);
       result = calculate(result, repeat.op, repeat.operand);
       record(previousExpression, result);
       if (!Number.isFinite(result)) repeat = null;
@@ -162,17 +188,19 @@
     terms = [];
     entry = null;
     replaceEntry = false;
+    typedSinceResult = false;
   }
 
   function negate() {
     if (entry !== null) entry = entry.startsWith('-') ? entry.slice(1) : '-' + entry;
     else if (terms.length) entry = '-0';
     else if (Number.isFinite(result)) {
-      entry = Object.is(result, -0) ? '0' : result === 0 ? '-0' : String(-result);
+      result = Object.is(result, -0) ? 0 : result === 0 ? -0 : -result;
+      if (Object.is(result, -0)) entry = '-0';
       previousExpression = '';
       repeat = null;
     }
-    replaceEntry = false;
+    replaceEntry = entry !== null && entry.includes('e');
   }
 
   function percent() {
@@ -193,9 +221,10 @@
   }
 
   function clear() {
-    if (entry !== null && terms.length && !(entry === '0' && replaceEntry)) {
-      entry = '0';
-      replaceEntry = true;
+    if (entry !== null && terms.length) {
+      entry = null;
+      replaceEntry = false;
+      typedSinceResult = false;
     } else reset();
   }
 
@@ -214,7 +243,7 @@
     }
     if (entry.includes('e')) { entry = '0'; return; }
     entry = entry.slice(0, -1);
-    if (!entry || entry === '-') entry = '0';
+    if (!entry || entry === '-') { entry = null; if (!terms.length) result = 0; }
   }
 
   function press(key) {
@@ -257,10 +286,163 @@
     }
   }
 
-  keypad.addEventListener('click', event => {
-    const button = event.target.closest('button[data-key]');
-    if (button) press(button.dataset.key);
+  // Preserve SumDuo's touch response: digits and equals enter on contact,
+  // other keys enter on release. Flash for at least 150 ms, then the CSS
+  // restores the original color over exactly 100 ms.
+  const KEY_HIGHLIGHT_HOLD_MS = 150;
+  const LONG_PRESS_MS = 700;
+  const activeKeyTouches = new Map();
+  const keyHighlightTimers = new Map();
+  const pointerKeys = new Map();
+  const lastPointerActivation = new Map();
+
+  function startKeyHighlight(key, pointerId) {
+    const oldTimer = keyHighlightTimers.get(key);
+    if (oldTimer !== undefined) {
+      clearTimeout(oldTimer);
+      keyHighlightTimers.delete(key);
+    }
+    activeKeyTouches.set(pointerId, { key, started: performance.now() });
+    key.classList.add('pressed');
+  }
+
+  function releaseKeyHighlight(event) {
+    const touch = activeKeyTouches.get(event.pointerId);
+    if (!touch) return;
+    activeKeyTouches.delete(event.pointerId);
+    const key = touch.key;
+    if ([...activeKeyTouches.values()].some(t => t.key === key)) return;
+    const delay = Math.max(0, KEY_HIGHLIGHT_HOLD_MS - (performance.now() - touch.started));
+    const timer = setTimeout(() => {
+      if (![...activeKeyTouches.values()].some(t => t.key === key)) {
+        key.classList.remove('pressed');
+      }
+      if (keyHighlightTimers.get(key) === timer) keyHighlightTimers.delete(key);
+    }, delay);
+    keyHighlightTimers.set(key, timer);
+  }
+
+  function rememberPointerActivation(key) {
+    lastPointerActivation.set(key, performance.now());
+  }
+
+  function cancelDeleteHold(state) {
+    if (state && state.timer !== undefined) {
+      clearTimeout(state.timer);
+      state.timer = undefined;
+    }
+  }
+
+  keypad.addEventListener('pointerdown', event => {
+    if (event.button !== undefined && event.button !== 0) return;
+    const key = event.target.closest('.key');
+    if (!key) return;
+    const id = event.pointerId;
+    const action = key.dataset.key;
+    const state = { key, consumed: false };
+    pointerKeys.set(id, state);
+    startKeyHighlight(key, id);
+    if (/^\d$/.test(action) || action === '=') {
+      state.consumed = true;
+      rememberPointerActivation(action);
+      press(action);
+    } else if (action === 'bs') {
+      state.timer = setTimeout(() => {
+        state.consumed = true;
+        rememberPointerActivation(action);
+        reset();
+        render();
+      }, LONG_PRESS_MS);
+    }
   });
+
+  keypad.addEventListener('pointerup', event => {
+    releaseKeyHighlight(event);
+    const state = pointerKeys.get(event.pointerId);
+    if (!state) return;
+    pointerKeys.delete(event.pointerId);
+    cancelDeleteHold(state);
+    const key = event.target.closest('.key');
+    rememberPointerActivation(state.key.dataset.key);
+    if (!state.consumed && key === state.key) press(key.dataset.key);
+  });
+
+  function leaveKey(event) {
+    releaseKeyHighlight(event);
+    cancelDeleteHold(pointerKeys.get(event.pointerId));
+  }
+  keypad.addEventListener('pointerleave', leaveKey, true);
+  keypad.addEventListener('pointerout', leaveKey);
+  document.addEventListener('pointerup', event => {
+    // A release outside the keypad cancels the pending operator.
+    setTimeout(() => {
+      releaseKeyHighlight(event);
+      const state = pointerKeys.get(event.pointerId);
+      if (state) {
+        cancelDeleteHold(state);
+        pointerKeys.delete(event.pointerId);
+      }
+    }, 0);
+  }, { capture: true });
+  document.addEventListener('pointercancel', event => {
+    releaseKeyHighlight(event);
+    const state = pointerKeys.get(event.pointerId);
+    if (state) {
+      cancelDeleteHold(state);
+      rememberPointerActivation(state.key.dataset.key);
+      pointerKeys.delete(event.pointerId);
+    }
+  }, { capture: true });
+
+  document.addEventListener('visibilitychange', () => {
+    for (const state of pointerKeys.values()) cancelDeleteHold(state);
+    pointerKeys.clear();
+    for (const timer of keyHighlightTimers.values()) clearTimeout(timer);
+    keyHighlightTimers.clear();
+    activeKeyTouches.clear();
+    keypad.querySelectorAll('.pressed').forEach(key => key.classList.remove('pressed'));
+  });
+
+  keypad.addEventListener('click', event => {
+    const key = event.target.closest('.key');
+    if (!key || dialog.open) return;
+    // Pointer input was processed above; the synthesized click is not a new tap.
+    // Keyboard activation (detail 0) and accessible input stay functional.
+    if (event.detail !== 0 &&
+        performance.now() - (lastPointerActivation.get(key.dataset.key) ?? -Infinity) < 700) return;
+    press(key.dataset.key);
+  });
+
+  // Preserve ordinary swipe-to-delete and held-backspace reset.
+  let swipeStart = null;
+  display.addEventListener('pointerdown', event => {
+    swipeStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
+  });
+  display.addEventListener('pointerup', event => {
+    if (!swipeStart || swipeStart.id !== event.pointerId) return;
+    const dx = event.clientX - swipeStart.x;
+    const dy = event.clientY - swipeStart.y;
+    swipeStart = null;
+    if (Math.abs(dx) > 30 && Math.abs(dy) < 50) press('bs');
+  });
+  display.addEventListener('pointercancel', () => { swipeStart = null; });
+
+  // Apply the reference app's pressed style to the two conventional top buttons.
+  for (const id of ['historyBtn', 'modeBtn']) {
+    const key = document.getElementById(id);
+    key.addEventListener('pointerdown', () => key.classList.add('pressed'));
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+      key.addEventListener(type, () => key.classList.remove('pressed'));
+    }
+  }
+
+  document.addEventListener('contextmenu', event => {
+    if (!dialog.open) event.preventDefault();
+  });
+  document.addEventListener('gesturestart', event => event.preventDefault());
+  document.addEventListener('touchmove', event => {
+    if (event.touches.length > 1) event.preventDefault();
+  }, { passive: false });
 
   document.getElementById('historyBtn').addEventListener('click', () => {
     renderHistory();
@@ -284,13 +466,14 @@
       press(key);
       const button = [...keypad.querySelectorAll('button')].find(button => button.dataset.key === key);
       if (button) {
-        button.classList.add('pressed');
-        setTimeout(() => button.classList.remove('pressed'), 120);
+        const keyboardPointer = 'keyboard:' + key;
+        startKeyHighlight(button, keyboardPointer);
+        releaseKeyHighlight({ pointerId: keyboardPointer });
       }
     }
   });
 
-  window.addEventListener('resize', render);
+  window.addEventListener('resize', () => { window.scrollTo(0, 0); render(); });
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && !location.search.includes('nosw')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }

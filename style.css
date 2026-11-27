@@ -1,5 +1,8 @@
+/* Geometry measured from an iOS 26 Calculator screenshot on a 393 x 852 pt iPhone (15/16/17 Pro size).
+   CSS px == iOS pt. Everything scales with screen width via --u so other models stay proportional. */
 :root {
-  color-scheme: dark;
+  --u: calc(100vw / 393);   /* one iOS point on a 393pt-wide screen */
+
   --orange: #ff9200;
   --orange-dark: #fa8c00;
   --fn: #5e5e5e;
@@ -7,161 +10,336 @@
   --num: #343434;
   --num-dark: #2e2e2e;
   --top: #202020;
-  --rim: rgba(255,255,255,.16);
-  --vh: 100vh;
-  --vh: 100dvh;
-  --u: calc(min(100vw, 480px) / 393);
-  --pad: clamp(12px, calc(16 * var(--u)), 20px);
-  --gap: clamp(6px, calc(8 * var(--u)), 10px);
-  --safe-top: max(12px, env(safe-area-inset-top, 0px));
-  --safe-bottom: max(16px, env(safe-area-inset-bottom, 0px));
-  --key-size: min(calc((min(100vw, 480px) - 2 * var(--pad) - 3 * var(--gap)) / 4), calc((var(--vh) - var(--safe-top) - var(--safe-bottom) - 152px - 4 * var(--gap)) / 5));
-  --key-label: min(calc(35 * var(--u)), calc(.43 * var(--key-size)));
-  --display-size: clamp(40px, calc(64 * var(--u)), 78px);
+  --white: #ffffff;
+  --rim: rgba(255, 255, 255, 0.16);
+
+  --pad-x: calc(16 * var(--u));
+  --gap-x: calc(8 * var(--u));
+  --gap-y: calc(8 * var(--u));
+  --btn: calc((100vw - 2 * var(--pad-x) - 3 * var(--gap-x)) / 4);
+  --top-btn: calc(44 * var(--u));
+  --safe-top: env(safe-area-inset-top, 59px);
+  --display-size: calc(64 * var(--u));
+  --label-size: calc(35 * var(--u));
 }
+
 * { box-sizing: border-box; }
+
 html, body {
-  height: 100%; margin: 0; background: #000; color: #fff;
-  font-family: -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -webkit-text-size-adjust: 100%;
-  overscroll-behavior: none;
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #000;
+  color: var(--white);
   overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
+
 .calc {
-  width: min(100%, 480px);
-  height: var(--vh); margin: auto;
-  padding: var(--safe-top) var(--pad) var(--safe-bottom);
-  display: grid; grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  align-items: start; column-gap: var(--gap);
+  position: fixed;
+  inset: 0;
+  background: #000;
   touch-action: manipulation;
-  -webkit-user-select: none; user-select: none;
-  -webkit-tap-highlight-color: transparent;
 }
+
 button {
-  font: inherit; color: inherit; background: none;
-  border: 0; margin: 0; padding: 0;
-  cursor: pointer; touch-action: manipulation;
-  -webkit-appearance: none; appearance: none;
-  -webkit-tap-highlight-color: transparent;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  touch-action: manipulation;
+  cursor: default;
 }
-button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* Inline SVG glyphs: each sets its own --w/--h in pt at the 393 scale */
 button svg {
-  display: block; pointer-events: none;
-  width: min(calc(var(--w) * var(--u)), calc(.46 * var(--key-size)));
-  height: min(calc(var(--h) * var(--u)), calc(.46 * var(--key-size)));
+  display: block;
+  pointer-events: none;
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
 }
+
+/* Top corner buttons */
 .round {
-  grid-row: 1;
-  width: clamp(36px, calc(44 * var(--u)), 52px);
-  aspect-ratio: 1;
+  position: absolute;
+  top: var(--safe-top);
+  width: var(--top-btn);
+  height: var(--top-btn);
   border-radius: 50%;
   background: var(--top);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
-  display: flex; align-items: center; justify-content: center;
-  transition: background-color .25s;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  color: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.28s ease-out;
 }
-.round.history { grid-column: 1; justify-self: start; }
-.round.mode { grid-column: 2; justify-self: end; }
-.round:active { background: #3a3a3a; }
-.readout {
-  grid-column: 1 / -1; grid-row: 2; align-self: end;
-  min-width: 0; min-height: 0;
-  display: flex; flex-direction: column;
-  gap: 10px; margin-bottom: clamp(12px, 2.4vh, 24px);
-}
-.expr, .display {
-  min-width: 0; display: flex; align-items: center; justify-content: flex-end;
-  overflow: hidden; white-space: nowrap; font-variant-numeric: lining-nums;
-}
-.expr { color: #8e8e93; height: 1.15em; font-size: clamp(19px, calc(27 * var(--u)), 33px); }
-.expr span { font-size: inherit; flex-shrink: 0; line-height: 1; }
-.display { font-size: var(--display-size); height: 1.12em; }
-.display-text { display: block; flex-shrink: 0; font-weight: 400; font-size: inherit; line-height: 1; }
-.clipped {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 24px);
-  mask-image: linear-gradient(to right, transparent, #000 24px);
-}
+.round.history { left: var(--pad-x); }
+.round.mode { right: var(--pad-x); }
+.round.pressed { transition: none; background: #3a3a3a; }
+
+/* Keypad. Anchored from the top: in a home-screen web app iOS reports a viewport that is
+   shorter than the screen by the status-bar height, so bottom anchoring lands too high.
+   The screen aspect ratio is the same on all recent iPhones, so top offsets in --u scale fine. */
 .keypad {
-  grid-column: 1 / -1; grid-row: 3;
-  display: grid; width: max-content; max-width: 100%;
-  justify-self: center;
-  grid-template-columns: repeat(4, var(--key-size));
-  grid-auto-rows: var(--key-size);
-  gap: var(--gap);
+  position: absolute;
+  left: var(--pad-x);
+  right: var(--pad-x);
+  /* Offsets are from the top safe-area inset, so they hold whether the page starts under
+     the status bar (translucent) or below it (opaque, safe-area-inset-top = 0). */
+  top: calc(var(--safe-top) + 277.9 * var(--u));
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: var(--btn);
+  column-gap: var(--gap-x);
+  row-gap: var(--gap-y);
 }
+
 .key {
-  width: 100%; height: 100%; border-radius: 38%;
-  display: flex; align-items: center; justify-content: center;
-  font-size: var(--key-label); font-weight: 400; line-height: 1;
-  box-shadow: inset 0 0 0 1px var(--rim), inset 0 0 0 100px transparent;
-  transition: box-shadow .1s linear, background-color .25s ease-out;
+  position: relative;
+  height: var(--btn);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--label-size);
+  font-weight: 400;
+  line-height: 1;
+  color: var(--white);
+  box-shadow: inset 0 0 0 1px var(--rim), inset 0 0 0 100px rgba(255, 255, 255, 0);
+  transition: box-shadow 0.1s linear, background-color 0.28s ease-out, color 0.28s ease-out;
 }
-.key.num { background: linear-gradient(160deg, var(--num) 55%, var(--num-dark)); --tap-tint: rgba(255,255,255,.27); }
-.key.fn { background: linear-gradient(160deg, var(--fn) 45%, var(--fn-dark)); --tap-tint: rgba(255,255,255,.27); }
-.key.op { background: linear-gradient(180deg, var(--orange) 60%, var(--orange-dark)); --tap-tint: rgba(255,255,0,.47); }
-.key:active, .key.pressed {
+.key.num { background: linear-gradient(160deg, var(--num) 55%, var(--num-dark)); --tap-tint: rgba(255, 255, 255, 0.27); }
+.key.fn  { background: linear-gradient(160deg, var(--fn) 45%, var(--fn-dark)); --tap-tint: rgba(255, 255, 255, 0.27); }
+.key.op  { background: linear-gradient(180deg, var(--orange) 60%, var(--orange-dark)); --tap-tint: rgba(255, 255, 0, 0.47); }
+
+/* The tint stays behind button labels and fades smoothly after release. */
+.key.pressed {
   transition: none;
   box-shadow: inset 0 0 0 1px var(--rim), inset 0 0 0 100px var(--tap-tint);
 }
-.key[data-key="bs"] svg { transform: translateX(-1px); }
+
+/* Text labels render slightly low relative to the reference; nudge them up */
+.key.num:not([data-key="negate"]), .key.fn[data-key="clear"] { padding-bottom: calc(0.8 * var(--u)); }
+/* The backspace glyph's visual centre sits left of the button centre in iOS */
+.key[data-key="bs"] svg { transform: translateX(calc(-1.3 * var(--u))); }
+
+/* Grey expression line above the number (iOS 26) */
+.expr {
+  position: absolute;
+  left: var(--pad-x);
+  right: calc(15.5 * var(--u));
+  top: calc(var(--safe-top) + 160.8 * var(--u));
+  height: calc(27 * var(--u));
+  color: #8e8e93;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+.expr span {
+  font-size: calc(27 * var(--u));
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Display */
+.display {
+  position: absolute;
+  left: var(--pad-x);
+  right: calc(16.2 * var(--u));
+  /* The box is exactly one line of the base size, so shrunken text stays centred on the
+     same line as iOS does. Puts the digit baseline at 314pt on iOS Safari. */
+  top: calc(var(--safe-top) + 200.9 * var(--u));
+  height: var(--display-size);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+/* Text that still doesn't fit runs off the left edge and fades out, as in iOS 26 */
+.clipped {
+  -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, 0), #000 calc(25 * var(--u)));
+  mask-image: linear-gradient(to right, rgba(0, 0, 0, 0), #000 calc(25 * var(--u)));
+}
+.display-text {
+  display: block;
+  font-size: var(--display-size);
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  transform-origin: right bottom;
+  will-change: font-size;
+}
+
+.expr,
+.display,
+.keypad {
+  transform: translateY(calc(22 * var(--u)));
+}
+/* Compact portrait adaptation for iPhone 7 / 7 Plus / SE and short browser windows.
+   Phones with taller displays retain their existing layout unchanged. */
+@media (orientation: portrait) and (max-height: 760px) and (min-aspect-ratio: 1/2) {
+  :root {
+    /* dvh follows the visible viewport; vh is a fallback for older Safari. */
+    --compact-vh: 100vh;
+    --compact-vh: 100dvh;
+    /* Anchor to portrait width and status bar, never a stale dvh after rotation. */
+    --compact-top: calc(var(--safe-top) + 212 * var(--u));
+    --compact-btn: min(
+      var(--btn),
+      calc((var(--compact-vh) - var(--compact-top) - 4 * var(--gap-y) - 12px) / 5)
+    );
+  }
+  .keypad {
+    left: 50%;
+    right: auto;
+    top: var(--compact-top);
+    width: calc(4 * var(--compact-btn) + 3 * var(--gap-x));
+    grid-template-columns: repeat(4, var(--compact-btn));
+    grid-auto-rows: var(--compact-btn);
+    transform: translateX(-50%);
+  }
+  .key {
+    height: var(--compact-btn);
+    font-size: min(var(--label-size), calc(var(--compact-btn) * 0.42));
+  }
+  .expr {
+    top: calc(var(--compact-top) - 124 * var(--u));
+    transform: none;
+  }
+  .display {
+    top: calc(var(--compact-top) - 80 * var(--u));
+    transform: none;
+  }
+}
+/* Landscape iPhone calculator, preserving the existing portrait layout and JavaScript.
+   CSS grid order rearranges the same 20 interactive buttons (no duplicate handlers).
+   Uses safe-area insets for notches and keeps the original keypad order and digit formatting. */
 @media (orientation: landscape) {
   :root {
-    --safe-top: max(8px, env(safe-area-inset-top, 0px));
-    --safe-bottom: max(10px, env(safe-area-inset-bottom, 0px));
-    --key-size: clamp(24px, calc((var(--vh) - var(--safe-top) - var(--safe-bottom) - 30px - clamp(30px, 9vh, 46px) - 1.12 * var(--display-size) - 1.15 * clamp(14px, 4.4vh, 24px) - 3 * var(--gap)) / 4), 68px);
-    --key-label: clamp(16px, calc(.54 * var(--key-size)), 32px);
-    --display-size: clamp(30px, 11vh, 68px);
-    --gap: clamp(5px, 1.4vh, 10px);
+    --land-left: max(22px, calc(env(safe-area-inset-left, 0px) + 18px));
+    --land-right: max(22px, calc(env(safe-area-inset-right, 0px) + 18px));
+    --land-gap-x: clamp(8px, 1vw, 11px);
+    --land-gap-y: clamp(5px, 1.25vh, 8px);
+    --land-key-height: clamp(36px, 11.2vh, 50px);
+    --land-top: 43vh;
+    --land-label-size: clamp(19px, 5.1vh, 30px);
   }
-  .calc {
-    width: min(100%, 1000px);
-    padding-left: max(22px, calc(env(safe-area-inset-left, 0px) + 14px));
-    padding-right: max(22px, calc(env(safe-area-inset-right, 0px) + 14px));
+  .calc { visibility: visible; pointer-events: auto; }
+  .round {
+    top: max(12px, env(safe-area-inset-top, 0px));
+    width: clamp(36px, 9vh, 44px);
+    height: clamp(36px, 9vh, 44px);
   }
-  .round { width: clamp(30px, 9vh, 46px); }
-  .round svg { width: 19px; height: 19px; }
+  .round.history { left: var(--land-left); }
+  .round.mode { right: var(--land-right); }
+  /* Fixed landscape glyph sizes avoid proportional SVG scaling on older Safari. */
+  .key svg { width: 23px; height: 23px; }
+  .key[data-key="bs"] svg { width: 28px; height: 24px; }
+  .key[data-key="percent"] svg { width: 25px; height: 26px; }
+  .key[data-key="negate"] svg { width: 26px; height: 26px; }
+  .key[data-key="="] svg { width: 23px; height: 14px; }
+  .round.history svg { width: 20px; height: 20px; }
   .round.mode svg { width: 14px; height: 20px; }
-  .readout { gap: 4px; margin-bottom: 8px; }
-  .expr { font-size: clamp(14px, 4.4vh, 24px); }
   .keypad {
-    width: 100%; grid-template-columns: repeat(5, minmax(0, 1fr));
-    grid-auto-rows: var(--key-size);
+    top: var(--land-top);
+    left: var(--land-left);
+    right: var(--land-right);
+    width: auto;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-rows: var(--land-key-height);
+    column-gap: var(--land-gap-x);
+    row-gap: var(--land-gap-y);
+    transform: none;
   }
-  .key { border-radius: 999px; }
   .key.num { background: linear-gradient(180deg, #292929 55%, #282828); }
-  .key svg { width: min(calc(var(--w) * 1px), calc(.56 * var(--key-size))); height: min(calc(var(--h) * 1px), calc(.56 * var(--key-size))); }
-  .key[data-key="7"] { order: 1; }
-  .key[data-key="8"] { order: 2; }
-  .key[data-key="9"] { order: 3; }
-  .key[data-key="bs"] { order: 4; }
-  .key[data-key="/"] { order: 5; }
-  .key[data-key="4"] { order: 6; }
-  .key[data-key="5"] { order: 7; }
-  .key[data-key="6"] { order: 8; }
-  .key[data-key="clear"] { order: 9; }
-  .key[data-key="*"] { order: 10; }
-  .key[data-key="1"] { order: 11; }
-  .key[data-key="2"] { order: 12; }
-  .key[data-key="3"] { order: 13; }
+  .key {
+    height: var(--land-key-height);
+    border-radius: 999px;
+    font-size: var(--land-label-size);
+    padding-bottom: 0 !important;
+  }
+  .key[data-key="bs"] svg { transform: translateX(-1px); }
+  .display {
+    top: calc(var(--land-top) - 72px);
+    bottom: auto;
+    left: var(--land-left);
+    right: var(--land-right);
+    height: 50px;
+    transform: none;
+  }
+  .display-text { font-size: clamp(32px, 10vh, 48px); }
+  .expr {
+    top: calc(var(--land-top) - 95px);
+    left: var(--land-left);
+    right: var(--land-right);
+    height: 20px;
+    transform: none;
+  }
+  .expr span { font-size: clamp(14px, 4.3vh, 21px); }
+  .key[data-key="7"]       { order:  1; }
+  .key[data-key="8"]       { order:  2; }
+  .key[data-key="9"]       { order:  3; }
+  .key[data-key="bs"]      { order:  4; }
+  .key[data-key="/"]       { order:  5; }
+  .key[data-key="4"]       { order:  6; }
+  .key[data-key="5"]       { order:  7; }
+  .key[data-key="6"]       { order:  8; }
+  .key[data-key="clear"]   { order:  9; }
+  .key[data-key="*"]       { order: 10; }
+  .key[data-key="1"]       { order: 11; }
+  .key[data-key="2"]       { order: 12; }
+  .key[data-key="3"]       { order: 13; }
   .key[data-key="percent"] { order: 14; }
-  .key[data-key="-"] { order: 15; }
-  .key[data-key="negate"] { order: 16; }
-  .key[data-key="0"] { order: 17; }
-  .key[data-key="."] { order: 18; }
-  .key[data-key="="] { order: 19; }
-  .key[data-key="+"] { order: 20; }
+  .key[data-key="-"]       { order: 15; }
+  .key[data-key="negate"]  { order: 16; }
+  .key[data-key="0"]       { order: 17; }
+  .key[data-key="."]       { order: 18; }
+  .key[data-key="="]       { order: 19; }
+  .key[data-key="+"]       { order: 20; }
 }
-@media (orientation: landscape) and (max-height: 290px) {
-  :root { --display-size: 30px; }
-  .readout { gap: 1px; margin-bottom: 4px; }
-  .expr { font-size: 14px; }
-  .round { width: 28px; }
+/* Compact landscape inside Safari with its browser toolbars visible. */
+@media (orientation: landscape) and (max-height: 319px) {
+  :root {
+    --land-top: 33vh;
+    --land-key-height: clamp(30px, 10vh, 35px);
+    --land-gap-y: 5px;
+    --land-label-size: 18px;
+  }
+  .round { top: 4px; width: 30px; height: 30px; }
+  .expr { display: none; }
+  .display { top: calc(var(--land-top) - 50px); height: 40px; }
+  .display-text { font-size: clamp(26px, 11vh, 32px); }
+}
+
+/* Below the reference app's smallest landscape viewport, keep all keys visible. */
+@media (orientation: landscape) and (max-height: 259px) {
+  :root {
+    --land-top: 32vh;
+    --land-gap-y: 4px;
+    --land-key-height: calc((67vh - 3 * var(--land-gap-y)) / 4);
+  }
+  .round { width: 28px; height: 28px; }
+  .key svg { max-width: 19px; max-height: 19px; }
 }
 #historyDialog {
   color: #fff; background: #202020; border: 1px solid #414141; border-radius: 24px;
-  padding: 20px; width: min(420px, calc(100% - 32px)); max-height: calc(var(--vh) - 32px);
+  padding: 20px; width: min(420px, calc(100% - 32px)); max-height: calc(100vh - 32px);
   overflow: hidden;
 }
 #historyDialog[open] { display: flex; flex-direction: column; }
