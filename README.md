@@ -1,15 +1,48 @@
 # Quintaculator
 
-Calculadora básica em português, com visual escuro, números em cinza e operações em laranja, preservando a interface, os glifos, os espaçamentos e os layouts em retrato e paisagem do projeto SumDuo.
+Calculadora em português, com design escuro e layouts em retrato e paisagem do projeto SumDuo. A interface principal, os glifos, o CSS, as dimensões, o formato numérico e os tempos de toque da versão aprovada são preservados.
+
+## Calculadora
 
 - Soma, subtração, multiplicação, divisão, porcentagem e inversão de sinal
-- Prioridade de operações, repetição do sinal de igual e exclusão de um caractere
-- Mesma formatação numérica do projeto original: nove algarismos, separadores brasileiros e redução automática do texto
-- Teclas numéricas e igual processados no contato, operadores no soltar, com flash mínimo de 150 ms e transição de 100 ms
-- Suporte a teclado físico, gesto no visor para apagar e pressão de 700 ms sobre apagar para limpar a conta
-- Histórico local, com possibilidade de reutilizar resultados
-- PWA instalável, com funcionamento offline após o primeiro acesso
+- Prioridade de operações, repetição do igual e exclusão de um caractere
+- Nove algarismos na entrada normal, separadores brasileiros e redução automática do texto
+- Números e igual processados no contato; demais teclas no soltar; flash mínimo de 150 ms e fade de 100 ms
+- Teclado físico, gesto no visor para apagar e pressão de 700 ms sobre apagar para limpar
+- Histórico local, reutilização de resultados e PWA instalável com funcionamento offline
+
+## Quinta
+
+O indicador discreto é atualizado a cada resultado válido do igual e permanece ao limpar a conta. Configure de dois a cinco objetos e coloque o objeto escolhido na segunda posição a partir da esquerda.
+
+| Indicador | Contagem |
+| --- | --- |
+| ± | Objetos a partir da esquerda |
+| 0 | Movimentos a partir da esquerda |
+| , | Movimentos a partir da direita |
+| = | Objetos a partir da direita |
+
+Conte voltando pelas extremidades sem repetir o último objeto. Use a parte inteira do valor absoluto. O resultado zero é um caso especial: selecione diretamente o segundo objeto.
+
+## Atalhos
+
+| Ação | Função |
+| --- | --- |
+| Segurar = por 4 segundos | Configurações |
+| Segurar × por 3 segundos | Tamanho e cor do pontinho |
+| Segurar 2, 3, 4 ou 5 por 4 segundos | Quantidade de objetos |
+| Segurar AC por 4 segundos | Ocultar o indicador |
+| Deslizar dois dedos para cima | Configurações |
+| Deslizar dois dedos para baixo | Histórico |
+| Desenhar um círculo | Preparar força numérica para o próximo igual |
+| Três toques rápidos na vírgula | Tela de relógio e avisos simulados |
+
+Os gestos de navegação podem usar um dedo em vez de dois. Os menus contêm as instruções completas em português do Brasil.
+
+Em Funções, configure um número, uma palavra (A=01 a Z=26), uma carta da ordem Mnemônica, uma data ou um horário, inclusive com antecipação de cinco ou dez segundos. A força numérica só altera um resultado após o gesto circular. Depois, as contas são genuínas novamente. O modo Discreto oculta a expressão completa. As preferências e o último indicador são locais ao dispositivo.
+
+## Execução e testes
 
 Abra `index.html` ou sirva os arquivos por HTTP. Para publicar com GitHub Pages, escolha a branch `main` e a pasta `/ (root)` em Settings > Pages.
 
-O botão no canto superior direito inicia uma nova conta; o botão de relógio abre o histórico. Nenhuma função oculta está presente.
+Execute `node --test tests/quinta.test.js` para verificar a matemática da Quinta, os alvos e os gestos. O teste simula 4.000 contagens; a validação física dos gestos e da apresentação em dispositivos móveis deve ser feita no aparelho.

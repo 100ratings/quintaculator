@@ -1,7 +1,7 @@
 // Online: always fetch the newest app files. Offline: use the last cached copy.
 // Keep this cache name stable: routine app.js/style.css edits do not require version bumps.
-const CACHE_NAME = 'quintaculator-v2';
-const APP_SHELL = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest', './calc-icon.png'];
+const CACHE_NAME = 'quintaculator-v3';
+const APP_SHELL = ['./', './index.html', './style.css', './app.js', './quinta.js', './quinta.css', './manifest.webmanifest', './calc-icon.png'];
 const SCOPE = new URL(self.registration.scope);
 const INDEX_URL = new URL('index.html', SCOPE).href;
 const SHELL_PATHS = new Set(APP_SHELL.map((file) => new URL(file, SCOPE).pathname));

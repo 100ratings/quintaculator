@@ -12,6 +12,7 @@
   <link rel="icon" href="./calc-icon.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./quinta.css">
 </head>
 <body>
   <main class="calc">
@@ -121,6 +122,144 @@
     <div id="historyList" class="history-list"></div>
     <button id="clearHistory" class="history-action history-clear" type="button">Limpar histórico</button>
   </dialog>
+  <dialog id="quintaSettings" class="quinta-dialog" aria-labelledby="quintaTitle">
+    <section data-page="main">
+      <h2 id="quintaTitle">Configurações</h2>
+      <div class="quinta-menu">
+        <button type="button" data-go="functions">Funções <span>›</span></button>
+        <button type="button" data-go="interface">Interface <span>›</span></button>
+        <button type="button" data-go="help">Instruções <span>›</span></button>
+        <button type="button" id="quintaInstall">Instalar aplicativo <span>›</span></button>
+      </div>
+      <button type="button" class="quinta-done" data-close>Concluir</button>
+      <p class="quinta-gesture" id="quintaGestureHelp"></p>
+    </section>
+    <section data-page="functions" hidden>
+      <h2>Funções</h2>
+      <label class="quinta-label" for="quintaTarget">Gerador de número</label>
+      <input id="quintaTarget" class="quinta-input" type="text" placeholder="Ex.: 1089, BRASIL ou CARTA AE" maxlength="60" autocomplete="off" spellcheck="false">
+      <p id="quintaPreview" class="quinta-preview" aria-live="polite"></p>
+      <div class="quinta-options" role="group" aria-label="Tipo de força">
+        <button type="button" data-setting="forceType" data-value="number">Forçar número</button>
+        <button type="button" data-setting="forceType" data-value="date">Forçar data</button>
+        <button type="button" data-setting="forceType" data-value="time">Forçar hora</button>
+      </div>
+      <div id="quintaDateOptions">
+        <p class="quinta-label">Formato da data</p>
+        <div class="quinta-options">
+          <button type="button" data-setting="dateFormat" data-value="dmy">DDMMAA</button>
+          <button type="button" data-setting="dateFormat" data-value="mdy">MMDDAA</button>
+        </div>
+      </div>
+      <div id="quintaTimeOptions">
+        <p class="quinta-label">Ajuste da hora</p>
+        <div class="quinta-options">
+          <button type="button" data-setting="timeOffset" data-value="0">Atual</button>
+          <button type="button" data-setting="timeOffset" data-value="5">+5 s</button>
+          <button type="button" data-setting="timeOffset" data-value="10">+10 s</button>
+        </div>
+      </div>
+      <p class="quinta-label">Quantidade de itens</p>
+      <div class="quinta-options">
+        <button type="button" data-setting="size" data-value="2">2</button>
+        <button type="button" data-setting="size" data-value="3">3</button>
+        <button type="button" data-setting="size" data-value="4">4</button>
+        <button type="button" data-setting="size" data-value="5">5</button>
+      </div>
+      <p class="quinta-note">Coloque o item escolhido na segunda posição a partir da esquerda</p>
+      <button type="button" class="quinta-done" data-go="main">Voltar</button>
+    </section>
+    <section data-page="interface" hidden>
+      <h2>Interface</h2>
+      <p class="quinta-label">Modo de exibição</p>
+      <div class="quinta-options">
+        <button type="button" data-setting="stealth" data-value="false">Normal</button>
+        <button type="button" data-setting="stealth" data-value="true">Discreto</button>
+      </div>
+      <p class="quinta-label">Gestos de navegação</p>
+      <div class="quinta-options">
+        <button type="button" data-setting="fingers" data-value="1">Um dedo</button>
+        <button type="button" data-setting="fingers" data-value="2">Dois dedos</button>
+      </div>
+      <div class="quinta-menu"><button type="button" id="quintaOpenDots">Ajustes dos pontinhos <span>›</span></button></div>
+      <button type="button" class="quinta-done" data-go="main">Voltar</button>
+    </section>
+    <section data-page="help" class="quinta-help" hidden>
+      <h2>Instruções</h2>
+      <h3>1. Preparação</h3>
+      <p>Disponha de dois a cinco objetos em linha. O objeto que deseja selecionar deve ser o segundo a partir da esquerda. Em Funções, escolha a quantidade de objetos</p>
+      <h3>2. Contagem Quinta</h3>
+      <p>Peça a alguém que faça uma conta ou digite um número e pressione =. O resultado é verdadeiro. Um pontinho indica como iniciar a contagem. Use a parte inteira do resultado e conte de uma ponta à outra, voltando sem contar duas vezes o objeto da extremidade</p>
+      <div class="quinta-guide">
+        <div><b>±</b><span>Conte objetos a partir da esquerda. O primeiro objeto vale 1</span></div>
+        <div><b>0</b><span>Comece na esquerda. Conte o primeiro movimento para dentro como 1</span></div>
+        <div><b>,</b><span>Comece na direita. Conte o primeiro movimento para dentro como 1</span></div>
+        <div><b>=</b><span>Conte objetos a partir da direita. O primeiro objeto vale 1</span></div>
+      </div>
+      <p>Em conjuntos de dois ou três objetos, as indicações são ± ou 0. Para contagens negativas, use o valor absoluto. Para zero, selecione diretamente o segundo objeto</p>
+      <h3>3. Apresentação</h3>
+      <p>Você pode pedir a várias pessoas que somem ou multipliquem números escolhidos livremente. Peça à última pessoa que memorize o resultado e limpe o visor. Ao receber o telefone, observe o pontinho e siga a contagem correspondente. Antes da revelação, mostre que um passo a mais ou a menos levaria a um vizinho. O pontinho continua visível mesmo depois de limpar o visor. Segure AC por quatro segundos para escondê-lo</p>
+      <h3>4. Atalhos</h3>
+      <ul><li>Segure = por quatro segundos para abrir Configurações</li><li>Segure × por três segundos para ajustar tamanho e cor do indicador</li><li>Segure 2, 3, 4 ou 5 por quatro segundos para escolher a quantidade de objetos</li><li>Deslize para cima para abrir Configurações e para baixo para abrir o Histórico, com a quantidade de dedos definida em Interface. Use o gesto inverso para fechar</li><li>Desenhe um círculo no visor para preparar uma força numérica. AC pisca uma vez</li><li>Toque três vezes rapidamente na vírgula para mostrar a tela discreta de relógio. Toque na tela para voltar</li></ul>
+      <h3>5. Números, palavras e cartas</h3>
+      <p>Em Funções, escolha Forçar número e informe o alvo. Letras viram números de A=01 até Z=26, sem os acentos. Para a ordem Mnemônica, use CARTA AE para o ás de espadas, CARTA 10C para dez de copas ou o padrão CARD AS. Na notação em português, os naipes são E (espadas), C (copas), O (ouros), P (paus); A (ás), V (valete), D (dama), R (rei). A prévia mostra o número que será apresentado</p>
+      <h3>6. Data e hora</h3>
+      <p>Selecione Forçar data, no formato DDMMAA ou MMDDAA, ou Forçar hora, no formato HHMMSS. A hora é calculada no momento do = e pode adiantar cinco ou dez segundos. Depois de configurar, desenhe um círculo e faça a próxima conta. Apenas o próximo = apresenta o alvo; depois, as contas voltam ao normal</p>
+      <p>Para uma apresentação natural, use o modo Discreto e peça três ou quatro números com um algarismo a menos que o alvo, por exemplo, três números de cinco algarismos para chegar a uma data de seis algarismos. No modo Normal, a expressão completa é mantida para contas verdadeiras; no Discreto, aparece somente o número atual e a operação em andamento</p>
+      <h3>7. Consulta discreta</h3>
+      <p>A tela de relógio mostra uma indicação da Quinta e dois avisos simulados. Os tempos dos avisos contêm os primeiros quatro algarismos do último resultado, separados em dois grupos. Para três algarismos, leia um e depois dois; para um ou dois, leia somente o primeiro aviso. Não são notificações reais</p>
+      <button type="button" class="quinta-done" data-go="main">Voltar</button>
+    </section>
+    <section data-page="install" hidden>
+      <h2>Instalar aplicativo</h2>
+      <p class="quinta-note">No iPhone, abra no Safari, toque em Compartilhar e escolha Adicionar à Tela de Início. No Android, abra no Chrome, toque no menu e escolha Instalar aplicativo ou Adicionar à tela inicial</p>
+      <button type="button" class="quinta-done" data-go="main">Voltar</button>
+    </section>
+  </dialog>
+  <dialog id="hintSettings" class="quinta-dialog hint-settings" aria-labelledby="hintSettingsTitle">
+    <div class="hint-settings-panel">
+      <h2 id="hintSettingsTitle">Ajustes dos pontinhos</h2>
+      <p class="hint-settings-description">Tamanho e cor do indicador</p>
+      <div class="hint-settings-controls">
+        <button id="hintDecrease" class="hint-settings-step" type="button" aria-label="Diminuir um pixel">−</button>
+        <span id="hintSizeValue" class="hint-settings-value" aria-live="polite">4 px</span>
+        <button id="hintIncrease" class="hint-settings-step" type="button" aria-label="Aumentar um pixel">+</button>
+      </div>
+      <div class="hint-settings-preview" aria-hidden="true"><span class="hint-settings-preview-dot"></span></div>
+      <div class="hint-settings-color-options">
+        <div class="hint-settings-color-title">Cor dos pontinhos</div>
+        <div class="hint-settings-swatches" role="group" aria-label="Cores rápidas">
+          <button type="button" class="hint-settings-swatch" data-hint-color="#515151" style="--swatch:#515151" aria-label="Cinza escuro"></button>
+          <button type="button" class="hint-settings-swatch" data-hint-color="#777777" style="--swatch:#777777" aria-label="Cinza"></button>
+          <button type="button" class="hint-settings-swatch" data-hint-color="#AAAAAA" style="--swatch:#AAAAAA" aria-label="Cinza claro"></button>
+          <button type="button" class="hint-settings-swatch" data-hint-color="#FFFFFF" style="--swatch:#FFFFFF" aria-label="Branco"></button>
+          <button type="button" class="hint-settings-swatch" data-hint-color="#FF9200" style="--swatch:#FF9200" aria-label="Laranja"></button>
+          <button type="button" class="hint-settings-swatch" data-hint-color="#3498DB" style="--swatch:#3498DB" aria-label="Azul"></button>
+        </div>
+        <div class="hint-settings-color-actions">
+          <label class="hint-settings-color-label" for="hintColorPicker">
+            <input type="color" id="hintColorPicker" value="#515151" aria-label="Abrir paleta de cores">
+            <span>Paleta</span>
+          </label>
+        </div>
+        <label class="hint-settings-hex-label" for="hintHex">Código HEX</label>
+        <input id="hintHex" class="hint-settings-hex" type="text" inputmode="text" value="#515151" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Cor em hexadecimal">
+        <div id="hintColorHelp" class="hint-settings-help" role="status" aria-live="polite"></div>
+      </div>
+      <button id="hintClose" class="hint-settings-done" type="button">Concluir</button>
+    </div>
+  </dialog>
+  <dialog id="quintaClock" class="quinta-clock" aria-label="Tela discreta de relógio">
+    <div class="quinta-clock-content">
+      <time id="quintaClockTime"></time>
+      <div id="quintaClockDate"></div>
+      <div class="quinta-clock-cues" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="quinta-alert"><span>Agenda</span><small id="quintaAlert1"></small><p>Lembrete de hoje</p></div>
+      <div class="quinta-alert"><span>Mensagens</span><small id="quintaAlert2"></small><p>Nenhuma mensagem nova</p></div>
+      <div class="quinta-clock-footer">Toque para voltar</div>
+    </div>
+  </dialog>
+  <script src="./quinta.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

@@ -13,3 +13,10 @@ A interface de referência é a versão do commit `dba00d81a835dc5fe4aacda880f0b
 - Só modifique algum aspecto congelado se o usuário solicitar especificamente essa mudança visual ou de interação.
 
 Este arquivo registra a preferência expressa do usuário para futuras alterações.
+
+## Exceções expressamente solicitadas nesta evolução
+
+- As únicas adições visuais autorizadas são o pontinho discreto da Quinta sobre as teclas existentes, os novos diálogos de configurações e instruções, e a tela simulada de relógio
+- O modo Discreto e a força numérica podem modificar o conteúdo exibido somente quando usados; o modo Normal conserva o motor e a apresentação existentes
+- Não adicionar temas alternativos nem botões de atualização ou restauração de configurações
+- Manter toda a interface e instruções em português do Brasil

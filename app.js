@@ -23,6 +23,8 @@
   let replaceEntry = false;
   let typedSinceResult = false;
   let calculations = [];
+  let forcedDisplay = null;
+  let addon = null;
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
     if (Array.isArray(saved)) calculations = saved.filter(x => x && typeof x.expression === 'string' && Number.isFinite(x.result)).slice(0, 50);
@@ -57,7 +59,7 @@
   // Format a typed entry string exactly as typed (keeps trailing "." / zeros).
   function formatEntry(s) {
     if (s.includes('e')) return s.replace('.', ',').replace('e+', 'e');
-    if (!Number.isFinite(Number(s))) return 'Error';
+    if (!Number.isFinite(Number(s))) return 'Erro';
     let neg = false;
     if (s[0] === '-') { neg = true; s = s.slice(1); }
     const [i, f] = s.split('.');
@@ -68,7 +70,7 @@
 
   // Format a computed number the way iOS does (9 significant digits, commas, e-notation when huge).
   function formatNumber(n) {
-    if (Number.isNaN(n) || !isFinite(n)) return 'Error';
+    if (Number.isNaN(n) || !isFinite(n)) return 'Erro';
     if (Object.is(n, -0)) return '-0';
     const abs = Math.abs(n);
     if (abs !== 0 && (abs >= 1e9 || abs < 1e-8)) {
@@ -110,6 +112,13 @@
       ? formatTerms(terms) + (entry === null ? '' : formatEntry(entry))
       : entry === null ? formatNumber(result) : formatEntry(entry);
     exprText.textContent = pending || entry !== null ? '' : previousExpression;
+    if (!pending && entry === null && forcedDisplay !== null) {
+      displayText.textContent = addThousandsSeparators(forcedDisplay);
+    }
+    if (addon?.settings.stealth) {
+      if (pending) displayText.textContent = symbols[terms.at(-1)] + (entry === null ? '' : formatEntry(entry));
+      exprText.textContent = '';
+    }
     const canClearEntry = typedSinceResult;
     clearKey.textContent = canClearEntry ? 'C' : 'AC';
     clearKey.setAttribute('aria-label', canClearEntry ? 'Limpar entrada' : 'Limpar tudo');
@@ -118,6 +127,7 @@
   }
 
   function reset() {
+    forcedDisplay = null;
     terms = [];
     entry = null;
     result = 0;
@@ -147,6 +157,7 @@
   }
 
   function operator(op) {
+    forcedDisplay = null;
     if (!Number.isFinite(current())) { reset(); return; }
     repeat = null;
     previousExpression = '';
@@ -160,31 +171,51 @@
     try { localStorage.setItem(storageKey, JSON.stringify(calculations)); } catch {}
   }
 
-  function record(expr, value) {
+  function record(expr, value, exact = null) {
     if (!Number.isFinite(value)) return;
-    calculations.unshift({ expression: expr, result: value });
+    calculations.unshift({ expression: expr, result: value, ...(exact === null ? {} : { exact }) });
     calculations = calculations.slice(0, 50);
     saveHistory();
   }
 
   function equals() {
+    const forced = addon?.takeForce() ?? null;
+    const wasEntry = entry !== null;
+    let historyExpression = '';
+    let recordResult = false;
     if (terms.length) {
       const operand = current(), op = terms.at(-1);
       const complete = [...terms, operand];
       previousExpression = formatTerms(complete);
+      historyExpression = previousExpression;
       result = evaluate(complete);
       repeat = Number.isFinite(result) ? { op, operand } : null;
-      record(previousExpression, result);
+      recordResult = true;
+      forcedDisplay = null;
     } else if (repeat && entry === null) {
       previousExpression = formatTerms([result, repeat.op, repeat.operand]);
+      historyExpression = previousExpression;
       result = calculate(result, repeat.op, repeat.operand);
-      record(previousExpression, result);
+      recordResult = true;
       if (!Number.isFinite(result)) repeat = null;
+      forcedDisplay = null;
     } else {
       result = current();
       previousExpression = '';
       repeat = null;
+      historyExpression = wasEntry ? formatEntry(entry) : forcedDisplay ?? formatNumber(result);
+      recordResult = wasEntry;
+      if (wasEntry) forcedDisplay = null;
     }
+    if (forced !== null) {
+      forcedDisplay = forced;
+      result = Number(forced);
+      previousExpression = '';
+      repeat = null;
+      recordResult = true;
+    }
+    if (recordResult) record(historyExpression, result, forcedDisplay);
+    if (Number.isFinite(result)) addon?.updateCue(forcedDisplay ?? result);
     terms = [];
     entry = null;
     replaceEntry = false;
@@ -192,6 +223,7 @@
   }
 
   function negate() {
+    forcedDisplay = null;
     if (entry !== null) entry = entry.startsWith('-') ? entry.slice(1) : '-' + entry;
     else if (terms.length) entry = '-0';
     else if (Number.isFinite(result)) {
@@ -204,6 +236,7 @@
   }
 
   function percent() {
+    forcedDisplay = null;
     const value = current();
     if (!Number.isFinite(value)) return;
     const op = terms.at(-1);
@@ -239,14 +272,26 @@
         return;
       }
       if (!Number.isFinite(result)) { reset(); return; }
-      entry = String(result);
+      entry = forcedDisplay ?? String(result);
+      forcedDisplay = null;
     }
     if (entry.includes('e')) { entry = '0'; return; }
     entry = entry.slice(0, -1);
     if (!entry || entry === '-') { entry = null; if (!terms.length) result = 0; }
   }
 
+  function snapshot() {
+    return { terms: [...terms], entry, result, previousExpression, repeat, replaceEntry, typedSinceResult, calculations: [...calculations], forcedDisplay, special: addon?.snapshot() };
+  }
+
+  function restore(state) {
+    ({ terms, entry, result, previousExpression, repeat, replaceEntry, typedSinceResult, calculations, forcedDisplay } = state);
+    terms = [...terms]; calculations = [...calculations];
+    saveHistory(); addon?.restore(state.special); render();
+  }
+
   function press(key) {
+    if (addon?.beforePress(key)) return;
     if (/^[0-9.]$/.test(key)) digit(key);
     else if (Object.prototype.hasOwnProperty.call(symbols, key)) operator(key);
     else if (key === '=') equals();
@@ -273,11 +318,12 @@
       const label = document.createElement('small');
       label.textContent = item.expression;
       const total = document.createElement('strong');
-      total.textContent = formatNumber(item.result);
+      total.textContent = typeof item.exact === 'string' ? addThousandsSeparators(item.exact) : formatNumber(item.result);
       button.append(label, total);
       button.addEventListener('click', () => {
         reset();
         result = item.result;
+        forcedDisplay = typeof item.exact === 'string' ? item.exact : null;
         previousExpression = item.expression;
         dialog.close();
         render();
@@ -334,12 +380,16 @@
   }
 
   keypad.addEventListener('pointerdown', event => {
-    if (event.button !== undefined && event.button !== 0) return;
+    if (addon?.busy() || event.button !== undefined && event.button !== 0) return;
     const key = event.target.closest('.key');
     if (!key) return;
     const id = event.pointerId;
     const action = key.dataset.key;
-    const state = { key, consumed: false };
+    // A new contact cancels an older special hold, never its normal tap.
+    for (const old of pointerKeys.values()) if (old.special) cancelDeleteHold(old);
+    const duration = addon?.holdMs(action) || 0;
+    const prior = duration ? snapshot() : null;
+    const state = { key, consumed: false, special: duration > 0, x: event.clientX, y: event.clientY };
     pointerKeys.set(id, state);
     startKeyHighlight(key, id);
     if (/^\d$/.test(action) || action === '=') {
@@ -354,7 +404,39 @@
         render();
       }, LONG_PRESS_MS);
     }
+    if (duration) {
+      state.timer = setTimeout(() => {
+        state.consumed = true;
+        rememberPointerActivation(action);
+        restore(prior);
+        addon.onHold(action);
+      }, duration);
+    }
   });
+
+  keypad.addEventListener('pointermove', event => {
+    const state = pointerKeys.get(event.pointerId);
+    if (state?.special && Math.hypot(event.clientX - state.x, event.clientY - state.y) > 12) cancelDeleteHold(state);
+  });
+
+  function consumePointers() {
+    for (const [pointerId, state] of pointerKeys) {
+      cancelDeleteHold(state);
+      state.consumed = true;
+      rememberPointerActivation(state.key.dataset.key);
+      releaseKeyHighlight({ pointerId });
+    }
+    pointerKeys.clear();
+    swipeStart = null;
+  }
+
+  function flash(action) {
+    const button = [...keypad.querySelectorAll('.key')].find(b => b.dataset.key === action);
+    if (!button) return;
+    const id = 'special:' + action;
+    startKeyHighlight(button, id);
+    releaseKeyHighlight({ pointerId: id });
+  }
 
   keypad.addEventListener('pointerup', event => {
     releaseKeyHighlight(event);
@@ -405,7 +487,7 @@
 
   keypad.addEventListener('click', event => {
     const key = event.target.closest('.key');
-    if (!key || dialog.open) return;
+    if (!key || dialog.open || addon?.busy()) return;
     // Pointer input was processed above; the synthesized click is not a new tap.
     // Keyboard activation (detail 0) and accessible input stay functional.
     if (event.detail !== 0 &&
@@ -437,17 +519,19 @@
   }
 
   document.addEventListener('contextmenu', event => {
-    if (!dialog.open) event.preventDefault();
+    if (!dialog.open && !addon?.busy()) event.preventDefault();
   });
   document.addEventListener('gesturestart', event => event.preventDefault());
   document.addEventListener('touchmove', event => {
     if (event.touches.length > 1) event.preventDefault();
   }, { passive: false });
 
-  document.getElementById('historyBtn').addEventListener('click', () => {
+  function openHistory() {
+    if (addon?.busy()) return;
     renderHistory();
     dialog.showModal();
-  });
+  }
+  document.getElementById('historyBtn').addEventListener('click', openHistory);
   document.getElementById('modeBtn').addEventListener('click', () => { reset(); render(); });
   document.getElementById('closeHistory').addEventListener('click', () => dialog.close());
   document.getElementById('clearHistory').addEventListener('click', () => {
@@ -458,7 +542,7 @@
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
 
   document.addEventListener('keydown', event => {
-    if (dialog.open || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (dialog.open || addon?.busy() || event.ctrlKey || event.metaKey || event.altKey) return;
     const map = { Enter: '=', Backspace: 'bs', Delete: 'clear', Escape: 'clear', ',': '.', '%': 'percent', x: '*', X: '*', '±': 'negate' };
     const key = map[event.key] || event.key;
     if (/^[0-9.+=*/-]$/.test(key) || ['clear', 'bs', 'percent', 'negate'].includes(key)) {
@@ -477,5 +561,6 @@
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && !location.search.includes('nosw')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
+  if (window.QuintaAddon) addon = window.QuintaAddon.attach({ snapshot, restore, reset, render, flash, consumePointers, openHistory });
   render();
 })();
