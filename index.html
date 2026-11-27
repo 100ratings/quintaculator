@@ -219,7 +219,11 @@
   <dialog id="hintSettings" class="quinta-dialog hint-settings" aria-labelledby="hintSettingsTitle">
     <div class="hint-settings-panel">
       <h2 id="hintSettingsTitle">Ajustes dos pontinhos</h2>
-      <p class="hint-settings-description">Tamanho e cor do indicador</p>
+      <p class="hint-settings-description">Tamanho e cor de cada indicador</p>
+      <div class="hint-settings-tabs" role="group" aria-label="Selecionar indicadores">
+        <button id="hintDigitsTab" class="hint-settings-tab" type="button" aria-pressed="true">Números</button>
+        <button id="hintOperatorsTab" class="hint-settings-tab" type="button" aria-pressed="false">Operações</button>
+      </div>
       <div class="hint-settings-controls">
         <button id="hintDecrease" class="hint-settings-step" type="button" aria-label="Diminuir um pixel">−</button>
         <span id="hintSizeValue" class="hint-settings-value" aria-live="polite">4 px</span>

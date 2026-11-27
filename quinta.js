@@ -3,7 +3,7 @@
   'use strict';
   const keys = ['negate', '0', '.', '='];
   const stack = '4C 2H 7D 3C 4H 6D AS 5H 9S 2S QH 3D QC 8H 6S 5S 9H KC 2D JH 3S 8S 6H XC 5D KD 2C 3H 8D 5C KS JD 8C XS KH JC 7S XH AD 4S 7H 4D AC 9C JS QD 7C QS XD 6C AH 9D'.split(' ');
-  const defaults = { size: 5, dotSize: 4, dotColor: '#515151', stealth: false, fingers: 2, forceType: 'number', target: '1089', dateFormat: 'dmy', timeOffset: 0 };
+  const defaults = { size: 5, dotSize: 4, dotColor: '#515151', operationDotSize: 4, operationDotColor: '#515151', stealth: false, fingers: 2, forceType: 'number', target: '1089', dateFormat: 'dmy', timeOffset: 0 };
 
   // A count follows a reflected line of positions, without repeating endpoints.
   function cueFor(value, size) {
@@ -91,11 +91,17 @@
     for (const [k, values] of Object.entries(accepted)) if (values.includes(saved.settings?.[k])) settings[k] = saved.settings[k];
     if (Number.isInteger(saved.settings?.dotSize)) settings.dotSize = Math.max(1, Math.min(12, saved.settings.dotSize));
     if (/^#[\da-f]{6}$/i.test(saved.settings?.dotColor || '')) settings.dotColor = saved.settings.dotColor.toUpperCase();
+    // Preserve the existing preferences on upgrade; initialize the new group from them.
+    settings.operationDotSize = Number.isInteger(saved.settings?.operationDotSize)
+      ? Math.max(1, Math.min(12, saved.settings.operationDotSize)) : settings.dotSize;
+    settings.operationDotColor = /^#[\da-f]{6}$/i.test(saved.settings?.operationDotColor || '')
+      ? saved.settings.operationDotColor.toUpperCase() : settings.dotColor;
     if (typeof saved.settings?.target === 'string' && normalizeTarget(saved.settings.target)) settings.target = saved.settings.target.slice(0, 60);
     let cue = [0,1,2,3].includes(saved.cue) ? saved.cue : null;
     let lastResult = typeof saved.lastResult === 'string' ? saved.lastResult : '';
     let armed = false, triple = null, installPrompt = null, clockTimer, dimTimer;
     let suppressRelease = false;
+    let dotGroup = 'numbers';
     let wakeLock = null;
     const keyEl = k => [...keypad.querySelectorAll('.key')].find(el => el.dataset.key === k);
     function persist() {
@@ -104,6 +110,8 @@
     function showCue() {
       document.documentElement.style.setProperty('--quinta-dot-size', settings.dotSize + 'px');
       document.documentElement.style.setProperty('--quinta-dot-color', settings.dotColor);
+      document.documentElement.style.setProperty('--quinta-operation-dot-size', settings.operationDotSize + 'px');
+      document.documentElement.style.setProperty('--quinta-operation-dot-color', settings.operationDotColor);
       keys.forEach((k, i) => keyEl(k).classList.toggle('quinta-cue', cue === i));
       [...clock.querySelectorAll('.quinta-clock-cues i')].forEach((el, i) => el.classList.toggle('active', cue === i));
     }
@@ -159,25 +167,32 @@
       syncDots();
       dotDialog.showModal();
     }
+    function dotSizeKey() { return dotGroup === 'operations' ? 'operationDotSize' : 'dotSize'; }
+    function dotColorKey() { return dotGroup === 'operations' ? 'operationDotColor' : 'dotColor'; }
     function syncDots() {
-      dotDialog.style.setProperty('--hint-preview-size', settings.dotSize + 'px');
-      dotDialog.style.setProperty('--hint-preview-color', settings.dotColor);
-      $('hintSizeValue').textContent = settings.dotSize + ' px';
-      $('hintDecrease').disabled = settings.dotSize <= 1;
-      $('hintIncrease').disabled = settings.dotSize >= 12;
-      $('hintColorPicker').value = settings.dotColor;
-      $('hintHex').value = settings.dotColor;
+      const size = settings[dotSizeKey()], color = settings[dotColorKey()];
+      $('hintDigitsTab').setAttribute('aria-pressed', String(dotGroup === 'numbers'));
+      $('hintOperatorsTab').setAttribute('aria-pressed', String(dotGroup === 'operations'));
+      dotDialog.style.setProperty('--hint-preview-size', size + 'px');
+      dotDialog.style.setProperty('--hint-preview-color', color);
+      $('hintSizeValue').textContent = size + ' px';
+      $('hintDecrease').disabled = size <= 1;
+      $('hintIncrease').disabled = size >= 12;
+      $('hintColorPicker').value = color;
+      $('hintHex').value = color;
       $('hintHex').classList.remove('invalid');
       $('hintColorHelp').textContent = '';
-      dotDialog.querySelectorAll('[data-hint-color]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hintColor === settings.dotColor));
+      dotDialog.querySelectorAll('[data-hint-color]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hintColor === color));
       showCue(); persist();
     }
     function applyColor(value) {
       if (!/^#[\da-f]{6}$/i.test(value)) return false;
-      settings.dotColor = value.toUpperCase(); syncDots(); return true;
+      settings[dotColorKey()] = value.toUpperCase(); syncDots(); return true;
     }
-    $('hintDecrease').addEventListener('click', () => { settings.dotSize = Math.max(1, settings.dotSize - 1); syncDots(); });
-    $('hintIncrease').addEventListener('click', () => { settings.dotSize = Math.min(12, settings.dotSize + 1); syncDots(); });
+    $('hintDigitsTab').addEventListener('click', () => { dotGroup = 'numbers'; syncDots(); });
+    $('hintOperatorsTab').addEventListener('click', () => { dotGroup = 'operations'; syncDots(); });
+    $('hintDecrease').addEventListener('click', () => { const k = dotSizeKey(); settings[k] = Math.max(1, settings[k] - 1); syncDots(); });
+    $('hintIncrease').addEventListener('click', () => { const k = dotSizeKey(); settings[k] = Math.min(12, settings[k] + 1); syncDots(); });
     dotDialog.querySelectorAll('[data-hint-color]').forEach(b => b.addEventListener('click', () => applyColor(b.dataset.hintColor)));
     $('hintColorPicker').addEventListener('input', e => applyColor(e.target.value));
     $('hintHex').addEventListener('input', e => {

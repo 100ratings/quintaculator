@@ -5,6 +5,11 @@
   background: var(--quinta-dot-color, #515151); border-radius: 50%; pointer-events: none;
   opacity: 0;
 }
+/* The equals cue has independent preferences; the other three use the numeric group. */
+.key[data-key="="]::after, .quinta-clock-cues i:last-child {
+  --quinta-dot-size: var(--quinta-operation-dot-size, 4px);
+  --quinta-dot-color: var(--quinta-operation-dot-color, #515151);
+}
 .key.quinta-cue::after { opacity: 1; }
 /* Keep every dot in the render tree so old and new cues crossfade together. */
 .quinta-cues-ready .key:is([data-key="negate"], [data-key="0"], [data-key="."], [data-key="="])::after {
@@ -84,6 +89,26 @@
   margin: 5px 0 12px;
   font-size: 13px;
   color: #a7a7aa;
+}
+.hint-settings-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 16px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #303034;
+}
+.hint-settings-tab {
+  min-height: 39px;
+  border-radius: 9px;
+  color: #aaaab0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.hint-settings-tab[aria-pressed="true"] {
+  background: #53535a;
+  color: #fff;
 }
 .hint-settings-controls {
   display: flex;
