@@ -1,0 +1,15 @@
+# Quintaculator: regras permanentes do projeto
+
+## Design congelado (aprovado pelo usuário)
+
+A interface de referência é a versão do commit `dba00d81a835dc5fe4aacda880f0b38de95ebe98`, baseada no projeto SumDuo. O usuário determinou que o design não deve mais ser alterado. A autorização para implementar novas funcionalidades não inclui autorização para redesenhar ou reajustar a interface.
+
+- Preserve exatamente a geometria e o estilo: cores, gradientes, contornos, forma, dimensões, ordem e espaçamento das teclas, ícones, margens, posições do visor, fontes, tamanhos, alinhamentos, áreas seguras e layouts em portrait e landscape.
+- Preserve o comportamento e a formatação dos números: ponto como separador de milhares, vírgula decimal, limite de nove algarismos, sinais, expressão, redução automática da fonte e recorte do visor.
+- Preserve a resposta ao toque: números e igual registrados no contato do dedo, demais teclas no soltar, destaque visual de no mínimo 150 ms e fade de 100 ms com as mesmas cores e transições. Preserve também os gestos e a resposta a toques rápidos.
+- Não altere o HTML visual, CSS, SVGs, ícone ou as rotinas de apresentação, formatação e feedback do JavaScript para implementar novos comportamentos. Trabalhe somente na lógica necessária à solicitação específica.
+- Novas funções devem manter o comportamento de uma calculadora normal quando não estiverem sendo usadas.
+- Compare as mudanças com a versão de referência; teste os comportamentos afetados e não faça ajustes estéticos ou de responsividade por iniciativa própria.
+- Só modifique algum aspecto congelado se o usuário solicitar especificamente essa mudança visual ou de interação.
+
+Este arquivo registra a preferência expressa do usuário para futuras alterações.
