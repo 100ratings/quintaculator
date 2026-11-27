@@ -33,8 +33,8 @@ Conte voltando pelas extremidades sem repetir o último objeto. Use a parte inte
 | Digitar 2, 3, 4 ou 5 e tocar na calculadora no canto superior direito ou na tecla ± | Configurar quantidade de objetos e zerar o visor |
 | Segurar a vírgula por 700 ms | Consultar quantidade de objetos enquanto segura |
 | Segurar AC por 4 segundos | Ocultar o indicador |
-| Deslizar dois dedos para cima | Configurações |
-| Deslizar dois dedos para baixo | Histórico |
+| Deslizar dois dedos para baixo | Configurações |
+| Deslizar dois dedos para cima | Histórico |
 | Desenhar um círculo | Preparar força numérica para o próximo igual |
 | Três toques rápidos na vírgula | Tela de relógio e avisos simulados |
 

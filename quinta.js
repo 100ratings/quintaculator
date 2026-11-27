@@ -135,7 +135,7 @@
       settingsDialog.querySelectorAll('[data-setting]').forEach(b => b.setAttribute('aria-pressed', String(settings[b.dataset.setting]) === b.dataset.value));
       $('quintaDateOptions').hidden = settings.forceType !== 'date';
       $('quintaTimeOptions').hidden = settings.forceType !== 'time';
-      $('quintaGestureHelp').textContent = 'Deslize para baixo com ' + (settings.fingers === 2 ? 'dois dedos' : 'um dedo') + ' para fechar';
+      $('quintaGestureHelp').textContent = 'Deslize para cima com ' + (settings.fingers === 2 ? 'dois dedos' : 'um dedo') + ' para fechar';
       preview();
     }
     function preview() {
@@ -319,14 +319,14 @@
       const circle = g.area === 'calc' && g.max === 1 && isCircle(paths[0]);
       if (!swipe && !circle) return;
       const up = deltas[0].dy < 0;
-      if (!circle && ((g.area === 'history' && !up) || (['settings','dots'].includes(g.area) && up))) return;
+      if (!circle && ((g.area === 'history' && up) || (['settings','dots'].includes(g.area) && !up))) return;
       if (g.prior) api.restore(g.prior);
       api.consumePointers();
       triple = null;
       e.preventDefault(); e.stopPropagation();
       suppressClickUntil = performance.now() + 450;
       if (circle) arm();
-      else if (g.area === 'calc') up ? openSettings() : api.openHistory();
+      else if (g.area === 'calc') up ? api.openHistory() : openSettings();
       else if (g.area === 'history') history.close();
       else if (g.area === 'dots') dotDialog.close();
       else if (g.area === 'settings') settingsDialog.close();
