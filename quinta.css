@@ -253,3 +253,11 @@
 /* Confirmation feedback only for the secret set-size shortcut. */
 .key.quinta-confirm { animation: quinta-confirm 1s ease-out; }
 @keyframes quinta-confirm { 0%, 45% { filter: brightness(1.45); } 100% { filter: none; } }
+
+/* The update controls live exclusively inside the existing settings panel. */
+.quinta-updates { border-top: 1px solid #3a3a3f; padding-top: 2px; margin-top: 14px; }
+.quinta-update-info { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; font-size: 13px; color: #a7a7aa; margin-bottom: 10px; }
+#versionText { color: #ddd; font-variant-numeric: tabular-nums; }
+.quinta-update-actions { display: flex; gap: 6px; }
+.quinta-update-actions button { flex: 1; min-height: 40px; padding: 7px 10px; background: #39393e; border-radius: 10px; color: #fff; font-size: 13px; font-weight: 600; }
+.quinta-update-actions button:disabled { opacity: .4; }

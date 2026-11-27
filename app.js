@@ -585,7 +585,7 @@
 
   window.addEventListener('resize', () => { window.scrollTo(0, 0); render(); });
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && !location.search.includes('nosw')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
   }
   if (window.QuintaAddon) addon = window.QuintaAddon.attach({ snapshot, restore, reset, render, flash, consumePointers, openHistory });
   render();

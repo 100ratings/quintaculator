@@ -47,3 +47,9 @@ Em Funções, configure um número, uma palavra (A=01 a Z=26), uma carta da orde
 Abra `index.html` ou sirva os arquivos por HTTP. Para publicar com GitHub Pages, escolha a branch `main` e a pasta `/ (root)` em Settings > Pages.
 
 Execute `node --test tests/quinta.test.js` para verificar a matemática da Quinta, os alvos e os gestos. O teste simula 4.000 contagens; a validação física dos gestos e da apresentação em dispositivos móveis deve ser feita no aparelho.
+
+## Atualizações
+
+O app verifica a versão publicada automaticamente somente em uma nova execução real. Se houver uma versão mais recente, recarrega uma vez com URL versionada; retornar de uma sessão suspensa não ativa a consulta. Em Configurações, a seção Atualizações exibe a versão instalada, o status, Verificar (consulta sem recarregar) e Atualizar aplicativo (quando disponível). Se não houver internet, a versão já instalada continua funcionando.
+
+Para publicar alterações, execute `node scripts/release.mjs X.Y.Z` com uma versão superior à atual, rode `node --test tests/*.test.js` e publique os arquivos juntos no mesmo commit. O script sincroniza a versão do JSON, JavaScript, service worker, HTML e manifesto. O service worker mantém arquivos de uma versão coerente para uso offline; preferências e histórico permanecem no mesmo armazenamento.

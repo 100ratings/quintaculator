@@ -18,5 +18,12 @@ Este arquivo registra a preferência expressa do usuário para futuras alteraç�
 
 - As únicas adições visuais autorizadas são o pontinho discreto da Quinta sobre as teclas existentes, os novos diálogos de configurações e instruções, e a tela simulada de relógio
 - O modo Discreto e a força numérica podem modificar o conteúdo exibido somente quando usados; o modo Normal conserva o motor e a apresentação existentes
-- Não adicionar temas alternativos nem botões de atualização ou restauração de configurações
+- Não adicionar temas alternativos nem botões de restauração de configurações. A seção Atualizações nas Configurações foi autorizada posteriormente; não adicionar controles de atualização à interface principal.
 - Manter toda a interface e instruções em português do Brasil
+
+## Atualizações (método Quinta)
+
+- Consultar `version.json` sem cache uma única vez na execução inicial real. Não checar periodicamente nem no retorno do segundo plano.
+- Verificar é somente uma consulta manual; Atualizar aplicativo é a ação de recarregar com versão e timestamp. A execução inicial pode recarregar automaticamente uma vez se detectar versão nova.
+- Em cada publicação que alterar arquivos do aplicativo, incrementar a versão semântica em conjunto no JSON, updates.js, sw.js, HTML e manifesto. Use `node scripts/release.mjs X.Y.Z` para manter as referências coerentes; teste com `node --test tests/*.test.js`.
+- Nunca apagar localStorage, IndexedDB ou preferências. O service worker gerencia apenas o cache próprio de arquivos estáticos, sem armazenar version.json. Preservar shell offline coerente.

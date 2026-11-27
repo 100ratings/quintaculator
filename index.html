@@ -1,5 +1,6 @@
 <!DOCTYPE html><html lang="pt-BR"><head>
   <meta charset="utf-8">
+  <meta name="quintaculator-version" content="1.0.0">
   <title>Quintaculator</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -8,11 +9,11 @@
   <meta name="apple-mobile-web-app-title" content="Calculadora">
   <meta name="theme-color" content="#000000">
   <meta name="format-detection" content="telephone=no">
-  <link rel="apple-touch-icon" href="./calc-icon.png">
-  <link rel="icon" href="./calc-icon.png">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./quinta.css">
+  <link rel="apple-touch-icon" href="./calc-icon.png?v=1.0.0">
+  <link rel="icon" href="./calc-icon.png?v=1.0.0">
+  <link rel="manifest" href="./manifest.webmanifest?v=1.0.0">
+  <link rel="stylesheet" href="./style.css?v=1.0.0">
+  <link rel="stylesheet" href="./quinta.css?v=1.0.0">
 </head>
 <body>
   <main class="calc">
@@ -131,6 +132,17 @@
         <button type="button" data-go="help">Instruções <span>›</span></button>
         <button type="button" id="quintaInstall">Instalar aplicativo <span>›</span></button>
       </div>
+      <section class="quinta-updates" aria-label="Atualizações">
+        <h3 class="quinta-label">Atualizações</h3>
+        <div class="quinta-update-info">
+          <span id="versionText">v1.0.0</span>
+          <span id="updateState" role="status" aria-live="polite">Verificando…</span>
+        </div>
+        <div class="quinta-update-actions">
+          <button id="checkUpdatesBtn" type="button" disabled>Verificar</button>
+          <button id="updateBtn" type="button" disabled>Atualizar aplicativo</button>
+        </div>
+      </section>
       <button type="button" class="quinta-done" data-close>Concluir</button>
       <p class="quinta-gesture" id="quintaGestureHelp"></p>
     </section>
@@ -263,7 +275,8 @@
       <div class="quinta-clock-footer">Toque para voltar</div>
     </div>
   </dialog>
-  <script src="./quinta.js"></script>
-  <script src="./app.js"></script>
+  <script src="./quinta.js?v=1.0.0"></script>
+  <script src="./app.js?v=1.0.0"></script>
+  <script src="./updates.js?v=1.0.0"></script>
 </body>
 </html>
