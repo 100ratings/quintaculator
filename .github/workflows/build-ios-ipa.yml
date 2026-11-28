@@ -117,8 +117,12 @@ jobs:
           xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 -isysroot "$SDK" -fobjc-arc -fblocks -O2 -framework UIKit -framework WebKit -framework Foundation build/main.m -o "$APP/Quintaculator"
           cat > build/LaunchScreen.storyboard <<'STORYBOARD'
           <?xml version="1.0" encoding="UTF-8"?>
-          <document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" useSafeAreas="YES" initialViewController="VC1">
+          <document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="22505" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" useSafeAreas="YES" initialViewController="VC1">
               <device id="retina6_12" orientation="portrait" appearance="dark"/>
+              <dependencies>
+                  <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="22505"/>
+                  <capability name="Safe area layout guides" minToolsVersion="9.0"/>
+              </dependencies>
               <scenes>
                   <scene sceneID="SC1">
                       <objects>
@@ -136,7 +140,9 @@ jobs:
               </scenes>
           </document>
           STORYBOARD
-          xcrun ibtool --compile "$APP/LaunchScreen.storyboardc" --target-device iphone --minimum-deployment-target 15.0 build/LaunchScreen.storyboard
+          if ! xcrun ibtool --compile "$APP/LaunchScreen.storyboardc" --target-device iphone --minimum-deployment-target 15.0 build/LaunchScreen.storyboard; then
+            rm -rf "$APP/LaunchScreen.storyboardc"
+          fi
           for SCALE in 2 3; do
             SIZE=$((60*SCALE))
             sips -z "$SIZE" "$SIZE" calc-icon.png --out "$APP/AppIcon60x60@${SCALE}x.png" >/dev/null
@@ -160,12 +166,15 @@ jobs:
             'LSRequiresIPhoneOS':True,
             'UIDeviceFamily':[1],
             'UIRequiredDeviceCapabilities':['arm64'],
-            'UILaunchStoryboardName':'LaunchScreen',
             'UIUserInterfaceStyle':'Dark',
             'UIViewControllerBasedStatusBarAppearance':True,
             'UISupportedInterfaceOrientations':['UIInterfaceOrientationPortrait','UIInterfaceOrientationLandscapeLeft','UIInterfaceOrientationLandscapeRight'],
             'CFBundleIcons':{'CFBundlePrimaryIcon':{'CFBundleIconFiles':['AppIcon60x60'],'UIPrerenderedIcon':False}},
           }
+          if (app/'LaunchScreen.storyboardc').exists():
+            info['UILaunchStoryboardName']='LaunchScreen'
+          else:
+            info['UILaunchScreen']={}
           (app/'Info.plist').write_bytes(plistlib.dumps(info))
           PY
           codesign --force --sign - --timestamp=none "$APP"
