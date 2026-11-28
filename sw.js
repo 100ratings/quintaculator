@@ -1,6 +1,6 @@
 // Install a complete versioned shell, then keep it intact for offline use.
 // Online navigations always request fresh HTML. version.json never enters the SW cache.
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 const CACHE_NAME = 'quintaculator-shell-' + VERSION;
 const SCOPE = new URL(self.registration.scope);
 const versioned = file => new URL(file + '?v=' + VERSION, SCOPE).href;

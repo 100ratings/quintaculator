@@ -10,7 +10,7 @@
   "lang": "pt-BR",
   "icons": [
     {
-      "src": "./calc-icon.png?v=1.0.0",
+      "src": "./calc-icon.png?v=1.0.1",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

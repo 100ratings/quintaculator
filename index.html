@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="pt-BR"><head>
   <meta charset="utf-8">
-  <meta name="quintaculator-version" content="1.0.0">
+  <meta name="quintaculator-version" content="1.0.1">
   <title>Quintaculator</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9,11 +9,54 @@
   <meta name="apple-mobile-web-app-title" content="Calculadora">
   <meta name="theme-color" content="#000000">
   <meta name="format-detection" content="telephone=no">
-  <link rel="apple-touch-icon" href="./calc-icon.png?v=1.0.0">
-  <link rel="icon" href="./calc-icon.png?v=1.0.0">
-  <link rel="manifest" href="./manifest.webmanifest?v=1.0.0">
-  <link rel="stylesheet" href="./style.css?v=1.0.0">
-  <link rel="stylesheet" href="./quinta.css?v=1.0.0">
+  <link rel="apple-touch-icon" href="./calc-icon.png?v=1.0.1">
+  <link rel="icon" href="./calc-icon.png?v=1.0.1">
+  <link rel="manifest" href="./manifest.webmanifest?v=1.0.1">
+  <link rel="stylesheet" href="./style.css?v=1.0.1">
+  <link rel="stylesheet" href="./quinta.css?v=1.0.1">
+  <!-- Native WebKit can report a zero safe-area inset on its first frame. Never
+       paint the calculator at that provisional position; the web/PWA is untouched. -->
+  <style id="native-startup-style">
+    @media (orientation: portrait) {
+      html.native-layout-pending .calc { visibility: hidden; }
+    }
+  </style>
+  <script id="native-startup">
+    (function () {
+      if (typeof window.__quintaculatorNativeVersion !== 'string') return;
+      const root = document.documentElement;
+      const pending = 'native-layout-pending';
+      root.classList.add(pending);
+      document.addEventListener('DOMContentLoaded', function () {
+        const anchor = document.getElementById('historyBtn');
+        const portrait = window.matchMedia('(orientation: portrait)');
+        let previous = -1;
+        let frame = 0;
+        let complete = false;
+        function reveal() {
+          if (complete) return;
+          complete = true;
+          cancelAnimationFrame(frame);
+          clearTimeout(deadline);
+          root.classList.remove(pending);
+        }
+        // Failsafe for any device that legitimately reports a zero inset.
+        const deadline = setTimeout(reveal, 350);
+        function settle() {
+          if (complete) return;
+          if (!portrait.matches || !anchor) { reveal(); return; }
+          const top = anchor.getBoundingClientRect().top;
+          if (top > 0 && Math.abs(top - previous) < 0.5) {
+            reveal();
+            return;
+          }
+          previous = top;
+          frame = requestAnimationFrame(settle);
+        }
+        frame = requestAnimationFrame(settle);
+      }, { once: true });
+    })();
+  </script>
 </head>
 <body>
   <main class="calc">
@@ -135,7 +178,7 @@
       <section class="quinta-updates" aria-label="Atualizações">
         <h3 class="quinta-label">Atualizações</h3>
         <div class="quinta-update-info">
-          <span id="versionText">v1.0.0</span>
+          <span id="versionText">v1.0.1</span>
           <span id="updateState" role="status" aria-live="polite">Verificando…</span>
         </div>
         <div class="quinta-update-actions">
@@ -275,8 +318,8 @@
       <div class="quinta-clock-footer">Toque para voltar</div>
     </div>
   </dialog>
-  <script src="./quinta.js?v=1.0.0"></script>
-  <script src="./app.js?v=1.0.0"></script>
-  <script src="./updates.js?v=1.0.0"></script>
+  <script src="./quinta.js?v=1.0.1"></script>
+  <script src="./app.js?v=1.0.1"></script>
+  <script src="./updates.js?v=1.0.1"></script>
 </body>
 </html>

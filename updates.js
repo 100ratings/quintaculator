@@ -1,7 +1,7 @@
 /* Version checks only on a real startup or an explicit request. No background polling. */
 (function (root) {
   'use strict';
-  const VERSION = "1.0.0";
+  const VERSION = "1.0.1";
   const validVersion = value => typeof value === 'string' && /^\d+\.\d+\.\d+$/.test(value);
 
   function compareVersions(a, b) {
