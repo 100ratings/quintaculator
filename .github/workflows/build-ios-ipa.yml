@@ -1,4 +1,4 @@
-name: Build Quintaculator IPA (experimental)
+name: Build Calculadora IPA (experimental)
 
 on:
   push:
@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Verify original calculator
-        run: node --test tests/*.test.js
+        run: node --test tests/*.test.js ios/native-updates.test.cjs
       - name: Compile arm64 iPhone application
         shell: bash
         run: |
@@ -23,96 +23,9 @@ jobs:
           mkdir -p build/Payload/Quintaculator.app/web
           APP="$PWD/build/Payload/Quintaculator.app"
           cp index.html style.css quinta.css app.js quinta.js updates.js sw.js manifest.webmanifest version.json calc-icon.png "$APP/web/"
-          cat > build/main.m <<'OBJC'
-          #import <UIKit/UIKit.h>
-          #import <WebKit/WebKit.h>
-
-          @interface CalculatorController : UIViewController <WKScriptMessageHandler>
-          @property(nonatomic, strong) WKWebView *webView;
-          @end
-
-          @implementation CalculatorController
-          - (void)viewDidLoad {
-            [super viewDidLoad];
-            self.view.backgroundColor = UIColor.blackColor;
-            WKWebViewConfiguration *configuration = [WKWebViewConfiguration new];
-            configuration.websiteDataStore = WKWebsiteDataStore.defaultDataStore;
-            configuration.allowsInlineMediaPlayback = YES;
-            configuration.defaultWebpagePreferences.preferredContentMode = WKContentModeMobile;
-
-            NSURL *webRoot = [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"web" isDirectory:YES];
-            NSString *versionJSON = [NSString stringWithContentsOfURL:[webRoot URLByAppendingPathComponent:@"version.json"] encoding:NSUTF8StringEncoding error:nil];
-            if (!versionJSON) versionJSON = @"{\"version\":\"1.0.0\"}";
-            NSDictionary *saved = [NSUserDefaults.standardUserDefaults dictionaryForKey:@"quintaculator.web.storage"] ?: @{};
-            NSData *serialized = [NSJSONSerialization dataWithJSONObject:saved options:0 error:nil];
-            NSString *storageJSON = [[NSString alloc] initWithData:serialized encoding:NSUTF8StringEncoding] ?: @"{}";
-            NSString *bridge = [NSString stringWithFormat:
-              @"(function(){"
-               "try{Object.defineProperty(navigator,'standalone',{value:true,configurable:true});}catch(e){}"
-               "const state=%@;"
-               "try{const ls=window.localStorage;Object.keys(state).forEach(k=>{if(ls.getItem(k)===null)ls.setItem(k,state[k]);});"
-               "const set=Storage.prototype.setItem,rem=Storage.prototype.removeItem,clear=Storage.prototype.clear;"
-               "function sync(){const snapshot={};for(let i=0;i<ls.length;i++){const k=ls.key(i);snapshot[k]=ls.getItem(k);}window.webkit.messageHandlers.persist.postMessage(snapshot);}"
-               "Storage.prototype.setItem=function(k,v){set.call(this,k,v);if(this===ls)sync();};"
-               "Storage.prototype.removeItem=function(k){rem.call(this,k);if(this===ls)sync();};"
-               "Storage.prototype.clear=function(){clear.call(this);if(this===ls)sync();};"
-               "}catch(e){"
-               "const data=Object.assign({},state);const sync=()=>window.webkit.messageHandlers.persist.postMessage(data);"
-               "const storage={getItem:k=>Object.prototype.hasOwnProperty.call(data,k)?data[k]:null,setItem(k,v){data[String(k)]=String(v);sync();},removeItem(k){delete data[k];sync();},clear(){Object.keys(data).forEach(k=>delete data[k]);sync();},key:i=>Object.keys(data)[i]??null,get length(){return Object.keys(data).length;}};"
-               "try{Object.defineProperty(window,'localStorage',{value:storage,configurable:true});}catch(e){}"
-               "}"
-               "const version=%@;const nativeFetch=window.fetch.bind(window);"
-               "window.fetch=function(input,init){let url;try{url=new URL(typeof input==='string'?input:input.url||input.href,location.href);}catch(e){return nativeFetch(input,init);}"
-               "if(url.protocol==='file:'&&url.pathname.endsWith('/version.json'))return Promise.resolve(new Response(JSON.stringify(version),{status:200,headers:{'Content-Type':'application/json'}}));"
-               "return nativeFetch(input,init);};"
-               "})();", storageJSON, versionJSON];
-            [configuration.userContentController addScriptMessageHandler:self name:@"persist"];
-            [configuration.userContentController addUserScript:[[WKUserScript alloc] initWithSource:bridge injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES]];
-            self.webView = [[WKWebView alloc] initWithFrame:self.view.bounds configuration:configuration];
-            self.webView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-            self.webView.opaque = NO;
-            self.webView.backgroundColor = UIColor.blackColor;
-            self.webView.scrollView.backgroundColor = UIColor.blackColor;
-            self.webView.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
-            self.webView.scrollView.bounces = NO;
-            self.webView.scrollView.showsVerticalScrollIndicator = NO;
-            self.webView.scrollView.showsHorizontalScrollIndicator = NO;
-            self.webView.allowsBackForwardNavigationGestures = NO;
-            [self.view addSubview:self.webView];
-            [self.webView loadFileURL:[webRoot URLByAppendingPathComponent:@"index.html"] allowingReadAccessToURL:webRoot];
-          }
-          - (UIStatusBarStyle)preferredStatusBarStyle { return UIStatusBarStyleLightContent; }
-          - (BOOL)prefersStatusBarHidden { return NO; }
-          - (UIInterfaceOrientationMask)supportedInterfaceOrientations { return UIInterfaceOrientationMaskAllButUpsideDown; }
-          - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
-            if ([message.name isEqualToString:@"persist"] && [message.body isKindOfClass:NSDictionary.class]) {
-              NSMutableDictionary *clean = [NSMutableDictionary dictionary];
-              [(NSDictionary *)message.body enumerateKeysAndObjectsUsingBlock:^(id key, id value, BOOL *stop) {
-                if ([key isKindOfClass:NSString.class] && [value isKindOfClass:NSString.class]) clean[key] = value;
-              }];
-              [NSUserDefaults.standardUserDefaults setObject:clean forKey:@"quintaculator.web.storage"];
-            }
-          }
-          @end
-
-          @interface AppDelegate : UIResponder <UIApplicationDelegate>
-          @property(nonatomic, strong) UIWindow *window;
-          @end
-
-          @implementation AppDelegate
-          - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)options {
-            self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
-            self.window.backgroundColor = UIColor.blackColor;
-            self.window.rootViewController = [CalculatorController new];
-            [self.window makeKeyAndVisible];
-            return YES;
-          }
-          @end
-
-          int main(int argc, char *argv[]) {
-            @autoreleasepool { return UIApplicationMain(argc, argv, nil, NSStringFromClass(AppDelegate.class)); }
-          }
-          OBJC
+          cp ios/main.m build/main.m
+          cp ios/NativeUpdates.js "$APP/NativeUpdates.js"
+          cp ios/NativeUpdates.js "$APP/web/updates.js"
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
           xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 -isysroot "$SDK" -fobjc-arc -fblocks -O2 -framework UIKit -framework WebKit -framework Foundation build/main.m -o "$APP/Quintaculator"
           cat > build/LaunchScreen.storyboard <<'STORYBOARD'
@@ -145,7 +58,7 @@ jobs:
           fi
           for SCALE in 2 3; do
             SIZE=$((60*SCALE))
-            sips -z "$SIZE" "$SIZE" calc-icon.png --out "$APP/AppIcon60x60@${SCALE}x.png" >/dev/null
+            sips -z "$SIZE" "$SIZE" ios/AppIcon.png --out "$APP/AppIcon60x60@${SCALE}x.png" >/dev/null
           done
           python3 - "$APP" <<'PY'
           import json, pathlib, plistlib, sys
@@ -153,14 +66,14 @@ jobs:
           version=json.loads(pathlib.Path('version.json').read_text())['version']
           info={
             'CFBundleDevelopmentRegion':'pt_BR',
-            'CFBundleDisplayName':'Quintaculator',
+            'CFBundleDisplayName':'Calculadora',
             'CFBundleExecutable':'Quintaculator',
             'CFBundleIdentifier':'com.demianmax.quintaculator',
             'CFBundleInfoDictionaryVersion':'6.0',
-            'CFBundleName':'Quintaculator',
+            'CFBundleName':'Calculadora',
             'CFBundlePackageType':'APPL',
             'CFBundleShortVersionString':version,
-            'CFBundleVersion':'1',
+            'CFBundleVersion':'2',
             'CFBundleSupportedPlatforms':['iPhoneOS'],
             'MinimumOSVersion':'15.0',
             'LSRequiresIPhoneOS':True,
@@ -181,23 +94,28 @@ jobs:
           codesign --verify --strict "$APP"
           file "$APP/Quintaculator"
           xcrun vtool -show-build "$APP/Quintaculator"
-          (cd build && /usr/bin/zip -q -r Quintaculator.ipa Payload)
-          unzip -t build/Quintaculator.ipa
+          (cd build && /usr/bin/zip -q -r Calculadora.ipa Payload)
+          unzip -t build/Calculadora.ipa
           python3 - <<'PY'
           import zipfile, plistlib, pathlib
-          with zipfile.ZipFile('build/Quintaculator.ipa') as z:
+          with zipfile.ZipFile('build/Calculadora.ipa') as z:
             root='Payload/Quintaculator.app/'
             p=plistlib.loads(z.read(root+'Info.plist'))
             assert p['CFBundleExecutable']=='Quintaculator'
+            assert p['CFBundleIdentifier']=='com.demianmax.quintaculator'
+            assert p['CFBundleDisplayName']=='Calculadora'
+            assert p['CFBundleVersion']=='2'
+            assert z.read(root+'web/updates.js')==pathlib.Path('ios/NativeUpdates.js').read_bytes()
+            assert z.read(root+'NativeUpdates.js')==pathlib.Path('ios/NativeUpdates.js').read_bytes()
             assert z.read(root+'Quintaculator')[:4] == b'\xcf\xfa\xed\xfe'
-            for f in ['index.html','style.css','quinta.css','app.js','quinta.js','updates.js','sw.js','manifest.webmanifest','version.json','calc-icon.png']:
+            for f in ['index.html','style.css','quinta.css','app.js','quinta.js','sw.js','manifest.webmanifest','version.json','calc-icon.png']:
               assert z.read(root+'web/'+f)==pathlib.Path(f).read_bytes(),f
-          print('Verified native arm64 executable and unchanged bundled PWA resources.')
+          print('Verified native arm64 executable and unchanged calculator resources and native updates adapter.')
           PY
       - name: Upload IPA for sideloading
         uses: actions/upload-artifact@v4
         with:
-          name: Quintaculator-IPA
-          path: build/Quintaculator.ipa
+          name: Calculadora-IPA
+          path: build/Calculadora.ipa
           if-no-files-found: error
           retention-days: 7
